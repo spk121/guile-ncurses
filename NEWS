@@ -1,10 +1,101 @@
 The NEWS file for GNU Guile-NCurses
 
-  Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2017, 2019, 2022 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2017, 2019, 2022, 2026 Free Software Foundation, Inc.
 
   Copying and distribution of this file, with or without modification,
   are permitted in any medium without royalty provided the copyright
   notice and this notice are preserved.
+
+Release 3.2
+
+- changes to the configuration and build process
+  - Building from the git repository now requires Autoconf 2.71 and
+    Automake 1.16.4.
+  - --with-ncursesw no longer builds against the narrow ncurses
+    library.  Only --without-ncursesw does that.
+  - When the ncursesw library is not found, configure now says that
+    Guile-Ncurses may build with the standard ncurses library, and
+    that --without-ncursesw does so.
+  - libunistring is now searched for and linked in narrow builds too.
+  - Systems without the ONLCR or ONLRET constants, or without the
+    cfmakeraw function, can now build the termios procedures.
+  - Each library and program is linked only with the libraries it
+    needs.  guile-ncurses-shell is linked with -lutil only where
+    openpty needs it, and LIBS given to configure are no longer
+    dropped.
+  - Compiled modules are installed after their sources.  Before,
+    Guile could find the compiled modules older than the sources and
+    ignore them.
+  - The remaining code for Guile 1.6 and 1.8 is removed.
+  - "make distcheck" no longer builds the DVI manual, and so no longer
+    needs TeX.
+
+- changes to memory management and the order of calls
+  - Several memory corruption bugs were fixed.
+  - Screens, windows, panels, forms, fields, menus and items that are
+    garbage collected are no longer freed in Guile's finalizer
+    thread.  They are freed later, between other procedure calls, in
+    the thread that called initscr or newterm.  Freeing an object explicitly, as with
+    delwin or free-form, still happens at once.
+  - delscreen also frees all of the screen's windows, including its
+    stdscr, and its panels, including hidden ones.  Afterwards window?
+    returns #f for those windows, and passing one to a procedure that
+    expects a window raises a wrong-type-arg error.
+  - A form or menu still posted on the windows of a deleted screen is
+    not unposted when it is freed, since that would write to the freed
+    windows; it is leaked instead.  A form or menu drawn in the
+    screen's stdscr must be unposted before calling delscreen.
+  - A subwindow, or a window made by dupwin, belongs to the screen of
+    the window it was made from, not to the current screen.
+  - delwin now throws an error for a window that still has
+    subwindows, or that is the window or subwindow of a form or menu.
+    Delete those first.
+  - curscr and stdscr are never freed by the garbage collector.
+
+- changes to the (ncurses curses) base library
+  - instr: an N of -1, the default, returns the rest of the line; an N
+    less than -1 is an error; and it returns #f instead of aborting
+    when the characters cannot be read.
+  - keypad! now checks the types of its arguments.
+  - Loading the library no longer gives a deprecation warning about
+    make-record-type.
+
+- changes to the (ncurses form) library
+  - free-form and free-field raise a wrong-type-arg error when not
+    given a form or field.
+  - A form that has been freed with free-form is no longer accepted
+    by the procedures that take a form.
+  - set-field-type! with TYPE_ENUM no longer drops the last keyword,
+    and raises an error for an empty keyword list or one that is not
+    all strings.
+  - (ncurses form) and (ncurses menu) can now be used without loading
+    (ncurses curses) first, without leaking garbage-collected objects.
+
+- changes to the (ncurses menu) library
+  - item=? raises a wrong-type-arg error when not given two items.
+
+- changes to the (ncurses extra) library
+  - wcwidth is always exported, and measures the whole of a string
+    holding a NUL character.
+  - ptsmakeraw now returns an unspecified value.
+  - termios-csize-set! and termios-makeraw!, which always failed, now
+    work.  termios-makeraw! does what cfmakeraw! does.
+  - The termios flags and speeds are no longer limited to the size of
+    an unsigned int, which is smaller than tcflag_t and speed_t on
+    some systems, such as macOS and the BSDs.
+
+- changes to the tools
+  - New example program gucu-vi, a tiny vi-like editor.  It is in the
+    distribution but is not installed.
+  - uninstalled-env works in a build directory separate from the
+    source directory, and adds guile-ncurses-shell to PATH.
+  - ncurses-keyboard-test: TAB toggles the decoding of function keys,
+    mouse events with no data are ignored, and the help and version
+    text is corrected.
+  - posix-explorer no longer runs twice, works when there is no login
+    name, and shows the effective user's information correctly.
+  - guile-ncurses-shell no longer runs a second shell when xterm
+    cannot be started, and terminates its xterm when it exits.
 
 Release 3.1
 - Error checking for failure cases in newterm
