@@ -1,0 +1,33 @@
+name: FreeBSD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  distcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Bootstrap, configure and distcheck
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            pkg install -y autoconf automake libtool gmake pkgconf texinfo \
+              guile3 libunistring
+          run: |
+            set -e
+            export CPPFLAGS=-I/usr/local/include
+            export LDFLAGS=-L/usr/local/lib
+            ./bootstrap
+            ./configure
+            if ! gmake distcheck; then
+              find . -name test-suite.log -exec cat {} +
+              exit 1
+            fi

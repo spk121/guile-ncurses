@@ -1,0 +1,45 @@
+name: Cygwin
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  distcheck:
+    runs-on: windows-latest
+    env:
+      CHERE_INVOKING: 1
+      CYGWIN_NOWINPATH: 1
+    defaults:
+      run:
+        shell: C:\cygwin\bin\bash.exe --login -eo pipefail -o igncr '{0}'
+    steps:
+      - name: Keep LF line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v5
+
+      - uses: cygwin/cygwin-install-action@v4
+        with:
+          packages: >-
+            autoconf automake libtool make gcc-core pkg-config texinfo
+            guile3.0 guile3.0-devel libncurses-devel libunistring-devel
+            ncurses
+
+      - name: Bootstrap
+        run: ./bootstrap
+
+      - name: Configure
+        run: ./configure
+
+      - name: Distcheck
+        run: make distcheck
+
+      - name: Show test logs
+        if: failure()
+        run: find . -name test-suite.log -exec cat {} +
