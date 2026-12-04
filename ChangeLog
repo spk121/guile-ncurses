@@ -1,5 +1,112 @@
 Michael Gran <spk121@yahoo.com>	2026-12-04
 
+    Remove the READMEs for Cygwin, MinGW and OpenBSD
+    
+    Cygwin needs no special steps to build, and MinGW and OpenBSD are not
+    tested by the continuous-integration builds.  List the systems that
+    were tested in README instead.
+    
+    * README.cygwin, README.mingw, README.openbsd: Remove.
+    * Makefile.am (EXTRA_DIST): Remove.
+    * README: List the systems that were tested, and say that the
+    basic build steps work on GNU/Hurd and Cygwin.
+    * NEWS: Mention it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Add a GitHub Actions workflow for GNU Hurd
+    
+    * .github/workflows/hurd.yml: New file.  Bootstrap, configure and run
+    make distcheck on Debian GNU/Hurd, in a virtual machine started by
+    spk121/hurd-vm, as in the workflow of guile-curl.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Install the headers that Guile's headers need on Cygwin
+    
+    libguile3.0-devel does not depend on the headers of GMP, which
+    libguile.h includes.
+    
+    * .github/workflows/cygwin.yml: Install libgmp-devel and libgc-devel.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Install the Guile development package on Cygwin
+    
+    * .github/workflows/cygwin.yml: Install libguile3.0-devel instead of
+    guile3.0-devel, which does not exist.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not test the contents of the terminfo entry for xterm
+    
+    The tests of termname, longname and term-attrs expected the xterm
+    entry of the ncurses terminfo database.  FreeBSD's entry has another
+    description, and no dim, blink or invis capabilities, so they failed
+    there.  Also, the test of termname called longname.
+    
+    * test/curs_termattrs_termname.scm: Call termname, and expect the
+    xterm that the test environment sets TERM to.
+    * test/curs_termattrs_longname.scm: Expect a description that is not
+    empty.
+    * test/curs_termattrs_term_attrs.scm: Expect each attribute when the
+    terminal has the capability that turns it on, and A_COLOR when it has
+    colors.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Use mkstemp! instead of the deprecated tmpnam in a test
+    
+    tmpnam is deprecated in Guile, which printed a warning about
+    deprecated features in the test log.
+    
+    * test/curs_scr_dump.scm: Make the file with mkstemp!.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Pass the data of putwin and getwin as bytes
+    
+    The data that putwin writes is binary.  With fopencookie, putwin wrote
+    it to a string port and then copied the characters of that string to
+    the caller's port, so the bytes that are not valid in the encoding of
+    the string port were replaced, or threw a decoding-error, as on
+    FreeBSD.  Without fopencookie, putwin and getwin wrote and read the
+    data a character at a time.  So getwin could not read back what
+    putwin wrote, and the test of that was skipped.  Also, closing the
+    fopencookie stream closed the caller's port.
+    
+    Now putwin and getwin write and read bytes, and do not close the port.
+    The data should be in a binary port.
+    
+    * src/ncurses/curs_port.c (port_close): Leave the port open.
+    (close_file): New function.
+    (gucu_getwin): Without fopencookie, copy the bytes of the port to the
+    temporary file with scm_c_read, and close it on a non-local exit.
+    (gucu_putwin): With fopencookie, write straight to the port, and
+    close the stream when putwin fails.  Without fopencookie, copy the
+    temporary file to the port with scm_c_write, and close it on a
+    non-local exit.
+    * test/curs_util_putwin.scm, test/curs_util_putwin_getwin.scm: Use
+    bytevector ports, and fail instead of skipping.
+    * doc/guile-ncurses.texi (putwin, getwin): Say to use a binary port,
+    and what they return.
+    * NEWS: Mention it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Add GitHub Actions workflows
+    
+    Each workflow bootstraps, configures, and runs make distcheck, on
+    every push and pull request, and when started by hand.
+    
+    * .github/workflows/ubuntu.yml: New file.  Build on Ubuntu 24.04 and
+    26.04.
+    * .github/workflows/cygwin.yml: New file.  Build on Cygwin.
+    * .github/workflows/freebsd.yml: New file.  Build in a FreeBSD
+    virtual machine.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
     Mention the wcwidth fix in NEWS
     
     * NEWS: Say that wcwidth accepts a single complex character.
