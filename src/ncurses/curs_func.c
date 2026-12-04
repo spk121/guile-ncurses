@@ -516,7 +516,8 @@ gucu_dupwin (SCM win)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_new_window (ret);
+  /* ncurses puts the duplicate on the screen of WIN.  */
+  return _scm_from_new_window_like (win, ret);
 }
 
 /* Enable the echoing of user-typed characters */
@@ -747,12 +748,21 @@ gucu_immedok_x (SCM win, SCM bf)
 SCM
 gucu_initscr ()
 {
+  static int first = 1;
   WINDOW *ret;
 
   ret = initscr ();
   /* Initscr only fails when something really bad happens. */
   if (ret == NULL)
     return SCM_BOOL_F;
+
+  /* Only the first call of initscr makes a screen.  Later calls
+     return the stdscr of the current screen.  */
+  if (first)
+    {
+      gucu_screen_created (NULL);
+      first = 0;
+    }
 
   /* Deferred frees of ncurses structures are run in this thread.  */
   gucu_set_curses_thread ();
@@ -1688,6 +1698,7 @@ gucu_set_term (SCM newterminal)
   c_newterminal = _scm_to_screen (newterminal);
 
   set_term (c_newterminal);
+  gucu_screen_selected (c_newterminal);
 
   return SCM_UNSPECIFIED;
 }

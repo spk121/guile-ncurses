@@ -786,8 +786,8 @@ gucu_set_form_sub_x (SCM form, SCM win)
 
   FORM *c_form = _scm_to_form (form);
   WINDOW *c_win = _scm_to_window (win);
-  /* The window this form was a user of, if any.  */
-  WINDOW *c_old = scm_foreign_object_ref (form, 4);
+  /* The owner record of the window this form was a user of, if any.  */
+  window_owner *c_old = scm_foreign_object_ref (form, 4);
 
   int ret = set_form_sub (c_form, c_win);
 
@@ -802,8 +802,7 @@ gucu_set_form_sub_x (SCM form, SCM win)
 
   /* The form is now a user of the new window instead of the old one,
      so neither can be freed while the form holds it.  */
-  window_retain (c_win);
-  scm_foreign_object_set_x (form, 4, c_win);
+  scm_foreign_object_set_x (form, 4, window_retain (c_win));
   window_release (c_old);
 
   /* If this is stdscr, we shouldn't store it as SUB, because it could
@@ -823,8 +822,8 @@ gucu_set_form_win_x (SCM form, SCM win)
 
   FORM *c_form = _scm_to_form (form);
   WINDOW *c_win = _scm_to_window (win);
-  /* The window this form was a user of, if any.  */
-  WINDOW *c_old = scm_foreign_object_ref (form, 3);
+  /* The owner record of the window this form was a user of, if any.  */
+  window_owner *c_old = scm_foreign_object_ref (form, 3);
 
   int ret = set_form_win (c_form, c_win);
 
@@ -839,8 +838,7 @@ gucu_set_form_win_x (SCM form, SCM win)
 
   /* The form is now a user of the new window instead of the old one,
      so neither can be freed while the form holds it.  */
-  window_retain (c_win);
-  scm_foreign_object_set_x (form, 3, c_win);
+  scm_foreign_object_set_x (form, 3, window_retain (c_win));
   window_release (c_old);
 
   /* If this is stdscr, we shouldn't store it as WIN, because it could

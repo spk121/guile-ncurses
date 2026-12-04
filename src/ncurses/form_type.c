@@ -387,12 +387,12 @@ _scm_to_form (SCM x)
   return (FORM *) scm_foreign_object_ref (x, 0);
 }
 
-/* Free FORM, which is a user of the windows WIN and SUB, and release
-   its fields and windows.  Return the ncurses error code.  If the form
-   can't be freed, nothing is changed.  This never throws, so that it
-   can be used in deferred frees.  */
+/* Free FORM, which is a user of the windows with the owner records
+   WIN and SUB, and release its fields and windows.  Return the ncurses
+   error code.  If the form can't be freed, nothing is changed.  This
+   never throws, so that it can be used in deferred frees.  */
 static int
-form_free_now (FORM *form, WINDOW *win, WINDOW *sub)
+form_free_now (FORM *form, window_owner *win, window_owner *sub)
 {
   /* The field array is the one allocated in gucu_new_form or
      gucu_set_form_fields_x.  free_form disconnects the fields from the
@@ -407,8 +407,16 @@ form_free_now (FORM *form, WINDOW *win, WINDOW *sub)
 
   /* A form that is freed without having been unposted is unposted
      here.  The windows are still valid, because the form is one of
-     their users.  */
+     their users, unless delscreen has freed them.  Then, unposting the
+     form would touch the freed windows, so the form and its fields are
+     leaked instead.  */
   retval = free_form (form);
+  if (retval == E_POSTED && (window_freed (win) || window_freed (sub)))
+    {
+      window_release (win);
+      window_release (sub);
+      return E_OK;
+    }
   if (retval == E_POSTED)
     {
       unpost_form (form);
@@ -431,7 +439,7 @@ static void
 form_free_deferred (void *form, void *win, void *sub)
 {
   /* If the form can't be freed, it is leaked.  */
-  form_free_now ((FORM *) form, (WINDOW *) win, (WINDOW *) sub);
+  form_free_now ((FORM *) form, (window_owner *) win, (window_owner *) sub);
 }
 
 /* Detach the form and its windows from the foreign object X.  */
@@ -455,8 +463,8 @@ gc_free_form (SCM x)
 
   if (form != NULL)
     {
-      WINDOW *win = scm_foreign_object_ref (x, 3);
-      WINDOW *sub = scm_foreign_object_ref (x, 4);
+      window_owner *win = scm_foreign_object_ref (x, 3);
+      window_owner *sub = scm_foreign_object_ref (x, 4);
 
       form_detach (x);
       gucu_defer_free (form_free_deferred, form, win, sub);
@@ -747,9 +755,10 @@ gucu_form_init_type ()
      freed.
      2. The <window> set by set-form-win!, or #f.
      3. The <window> set by set-form-sub!, or #f.
-     4. The WINDOW * that the form is a user of as its window, or NULL.
-     5. The WINDOW * that the form is a user of as its subwindow, or
-     NULL.
+     4. The owner record of the window that the form is a user of as
+     its window, or NULL.
+     5. The owner record of the window that the form is a user of as
+     its subwindow, or NULL.
      Slots 4 and 5 are kept apart from slots 2 and 3 because, when the
      form is garbage collected, the <window> objects may already have
      been finalized.  */

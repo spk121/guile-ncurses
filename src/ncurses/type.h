@@ -154,16 +154,23 @@ GUCU_LOCAL void gucu_defer_free (gucu_free_func func, void *a, void *b,
                                  void *c);
 GUCU_LOCAL void gucu_init_deferred_free (void);
 GUCU_LOCAL void gucu_set_curses_thread (void);
+GUCU_LOCAL void gucu_screen_created (SCREEN *screen);
+GUCU_LOCAL void gucu_screen_selected (SCREEN *screen);
 
 GUCU_LOCAL int free_window (SCM x);
-GUCU_LOCAL void window_retain (WINDOW *win);
-GUCU_LOCAL void window_release (WINDOW *win);
+/* The record of a window created by this library, which counts the
+   forms, menus and subwindows that use it.  */
+typedef struct window_owner window_owner;
+GUCU_LOCAL window_owner *window_retain (WINDOW *win);
+GUCU_LOCAL void window_release (window_owner *owner);
+GUCU_LOCAL int window_freed (window_owner *owner);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);
 GUCU_LOCAL SCM _scm_from_window (WINDOW *x);
 GUCU_LOCAL SCM _scm_from_window_full (SCM parent, SCM name, WINDOW *win);
 GUCU_LOCAL SCM _scm_from_new_window (WINDOW *x);
+GUCU_LOCAL SCM _scm_from_new_window_like (SCM orig, WINDOW *win);
 GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
                                          WINDOW *win);
 
