@@ -1,7 +1,7 @@
 /*
   shell.c
 
-  Copyright 2009, 2010, 2011, 2013, 2014, 2016 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -88,7 +88,7 @@ is_unix98_pty (const char *name)
 
   /* All the remaining characters in NAME should be numeric */
   for (i = 0; i < name_length - unix_pty_root_length; i++)
-    if (!isdigit ((int) slave_name[i]))
+    if (!isdigit ((unsigned char) slave_name[i]))
       return FALSE;
 
   return TRUE;
@@ -112,8 +112,8 @@ is_bsd_pty (const char *name)
   if (strncmp (name, bsd_pty_root, bsd_pty_root_length) != 0)
     return FALSE;
 
-  X = name[bsd_pty_root_length];
-  Y = name[bsd_pty_root_length + 1];
+  X = (unsigned char) name[bsd_pty_root_length];
+  Y = (unsigned char) name[bsd_pty_root_length + 1];
 
   return (isalnum (X) && isalnum (Y));
 }
@@ -143,7 +143,7 @@ is_cygwin_tty (const char *name)
 
   /* All the remaining characters in NAME should be numeric */
   for (i = 0; i < name_length - cygwin_pty_root_length; i++)
-    if (!isdigit ((int) slave_name[i]))
+    if (!isdigit ((unsigned char) slave_name[i]))
       return FALSE;
 
   return TRUE;
@@ -174,7 +174,7 @@ is_cygwin_pty (const char *name)
 
   /* All the remaining characters in NAME should be numeric */
   for (i = 0; i < name_length - cygwin_pty_root_length; i++)
-    if (!isdigit ((int) slave_name[i]))
+    if (!isdigit ((unsigned char) slave_name[i]))
       return FALSE;
 
   return TRUE;
@@ -197,31 +197,38 @@ open_terminal (char *pseudo_terminal_slave_name,
   const size_t bsd_offset = strlen("/dev/tty");
   const size_t cygwin_offset = strlen("/dev/tty");
 
+  int ret;
+
   if (is_unix98_pty (pseudo_terminal_slave_name))
     {
-      asprintf (&s_flag, "-S%s/%d",
-                pseudo_terminal_slave_name + unix98_offset,
-                master_file_descriptor);
+      ret = asprintf (&s_flag, "-S%s/%d",
+                      pseudo_terminal_slave_name + unix98_offset,
+                      master_file_descriptor);
     }
   else if (is_bsd_pty (pseudo_terminal_slave_name))
     {
-      asprintf(&s_flag, "-S%c%c%d",
-               pseudo_terminal_slave_name[bsd_offset],
-               pseudo_terminal_slave_name[bsd_offset+1],
-               master_file_descriptor);
+      ret = asprintf (&s_flag, "-S%c%c%d",
+                      pseudo_terminal_slave_name[bsd_offset],
+                      pseudo_terminal_slave_name[bsd_offset+1],
+                      master_file_descriptor);
     }
   else if (is_cygwin_pty (pseudo_terminal_slave_name)
            || is_cygwin_tty (pseudo_terminal_slave_name))
     {
-      asprintf (&s_flag, "-S%s/%d",
-                pseudo_terminal_slave_name + cygwin_offset,
-                master_file_descriptor);
+      ret = asprintf (&s_flag, "-S%s/%d",
+                      pseudo_terminal_slave_name + cygwin_offset,
+                      master_file_descriptor);
     }
   else
     {
       fprintf (stderr, "Unrecognized pseudo-terminal name: %s\n",
                pseudo_terminal_slave_name);
-      _exit (EXIT_FAILURE);
+      exit (EXIT_FAILURE);
+    }
+  if (ret == -1)
+    {
+      perror ("asprintf");
+      exit (EXIT_FAILURE);
     }
 
 
@@ -234,26 +241,22 @@ open_terminal (char *pseudo_terminal_slave_name,
     }
   else if (process_id == 0)
     {
-      int ret;
-
       /* This is the child process */
       close (slave_file_descriptor);
 
-      printf ("Attemping to connect an xterm to %s\n",
+      printf ("Attempting to connect an xterm to %s\n",
               pseudo_terminal_slave_name);
       printf ("Calling 'xterm %s'\n", s_flag);
-      ret = execlp ("xterm", "xterm", s_flag, NULL);
-      /* Should not return */
-      if (ret == -1)
-        {
-          fprintf (stderr, "+---------------------------------------------------\n");
-          fprintf (stderr, "The xterm program failed to start!\n");
-          perror ("Error");
-          fprintf (stderr, "Thus, this program won't display any ncurses output.\n");
-          fprintf (stderr, "+---------------------------------------------------\n");
-          close (master_file_descriptor);
-        }
-      return 0;
+      fflush (stdout);
+      execlp ("xterm", "xterm", s_flag, (char *) NULL);
+      /* execlp returns only if it fails.  Leave the child process
+         without returning into the parent's code.  */
+      fprintf (stderr, "+---------------------------------------------------\n");
+      fprintf (stderr, "The xterm program failed to start!\n");
+      perror ("Error");
+      fprintf (stderr, "Thus, this program won't display any ncurses output.\n");
+      fprintf (stderr, "+---------------------------------------------------\n");
+      _exit (EXIT_FAILURE);
     }
   else
     {
@@ -282,6 +285,17 @@ open_terminal (char *pseudo_terminal_slave_name,
   return 0;
 }
 
+/* The process id of the xterm, which is terminated when this
+   program exits.  */
+static pid_t xterm_pid = 0;
+
+static void
+kill_xterm (void)
+{
+  if (xterm_pid > 0)
+    kill (xterm_pid, SIGTERM);
+}
+
 static void
 inner_main (void *data, int argc, char **argv)
 {
@@ -289,10 +303,9 @@ inner_main (void *data, int argc, char **argv)
   pid_t pid;
   char name[512], cmd[512];
   int slave_read = -1, slave_write = -1;
-  struct termios tio;
-  struct winsize win;
   int i;
 
+  (void) data;
   setlocale (LC_ALL, "");
 
   /* The command line arguments are going to be passed down to Guile,
@@ -303,7 +316,7 @@ inner_main (void *data, int argc, char **argv)
           || strcmp (argv[i], "-v") == 0)
         {
           printf ("guile-ncurses-shell 0.8\n"
-		  "Copyright (C) 2009, 2010, 2011, 2013, 2014, 2016 Free Software Foundation, Inc.\n"
+		  "Copyright (C) 2009, 2010, 2011, 2013, 2014, 2016, 2026 Free Software Foundation, Inc.\n"
 		  "License LGPLv3+: GNU LGPL version 3 or later <http://www.gnu.org/licenses/lgpl.html>\n"
 		  "This is free software: you are free to change and redistribute it.\n"
 		  "There is NO WARRANTY, to the extent permitted by law.\n");
@@ -314,7 +327,7 @@ inner_main (void *data, int argc, char **argv)
         {
           printf ("Usage: guile-ncurses-shell OPTION...\n");
           printf ("This program starts a Guile-Ncurses session and redirects its output into\n"
-		  "a terminal window.  Any options on the command line are passed on the to\n"
+		  "a terminal window.  Any options on the command line are passed on to the\n"
 		  "Guile interpreter.  Type 'guile --help' to see its command line interface.\n");
           printf ("\n");
           printf ("Report bugs to <%s>.\n", PACKAGE_BUGREPORT);
@@ -324,7 +337,7 @@ inner_main (void *data, int argc, char **argv)
     }
 
   /* Create a pseudo-terminal */
-  if (openpty (&master, &slave, name, &tio, &win) >= 0)
+  if (openpty (&master, &slave, name, NULL, NULL) >= 0)
     {
       /* Connect the pseudo-terminal to an xterm */
       if ((pid = open_terminal (name, master, slave)))
@@ -343,7 +356,7 @@ inner_main (void *data, int argc, char **argv)
             }
 
           /* Need to wait for xterm to be ready before trying to
-             initalize curses */
+             initialize curses */
           printf ("Waiting for xterm to be ready...\n");
           sleep (5);
 
@@ -382,9 +395,11 @@ inner_main (void *data, int argc, char **argv)
           close (slave_write);
           close (slave_read);
 
+          /* scm_shell does not return: it exits when the shell ends,
+             so terminate the xterm then.  */
+          xterm_pid = pid;
+          atexit (kill_xterm);
           scm_shell (argc, argv);
-          close (master);
-          kill (pid, SIGTERM);
         }
     }
 }
