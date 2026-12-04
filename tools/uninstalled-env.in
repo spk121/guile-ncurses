@@ -1,6 +1,6 @@
 #!/bin/sh
 
-#	Copyright (C) 2003, 2006, 2008, 2009, 2010, 2016 Free Software Foundation
+#	Copyright (C) 2003, 2006, 2008, 2009, 2010, 2016, 2026 Free Software Foundation
 #
 #   This file is part of GUILE, that has been modified for the
 #   guile-ncurses project
@@ -20,17 +20,16 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 # 02110-1301 USA
 
-# NOTE: If you update this file, please update uninstalled.in as
-# well, if appropriate.
-
 # Usage: uninstalled-env [ARGS]
 
 # This script arranges for the environment to support running Guile
-# from the build tree.  The following env vars are modified (but not
-# clobbered): GUILE_LOAD_PATH, LTDL_LIBRARY_PATH, and PATH.
+# with Guile-Ncurses from the build tree, whether or not the build
+# tree is the source tree.  The following env vars are modified (but
+# not clobbered): GUILE_LOAD_PATH, GUILE_LOAD_COMPILED_PATH,
+# LTDL_LIBRARY_PATH, DYLD_LIBRARY_PATH, and PATH.
 
 # Example: uninstalled-env guile -c '(display "hello\n")'
-# Example: ../../uninstalled-env ./guile-test-foo
+# Example: tools/uninstalled-env tools/ncurses-keyboard-test
 
 # config
 subdirs_with_ltlibs="src/ncurses"       # maintain me
@@ -47,40 +46,23 @@ top_builddir="@abs_top_builddir@"
     exit 1
 }
 
-if [ x"$GUILE_LOAD_PATH" = x ]
-then
-    if test "${top_srcdir}" != "${top_builddir}"; then
-        GUILE_LOAD_PATH="${top_builddir}/src"
-    else
-        GUILE_LOAD_PATH="${top_srcdir}/src"
-    fi
-else
-  for d in "${top_srcdir}"
-  do
-    # This hair prevents double inclusion.
-    # The ":" prevents prefix aliasing.
-    case x"$GUILE_LOAD_PATH" in
-      x*${d}:*) ;;
-      *) GUILE_LOAD_PATH="${d}:$GUILE_LOAD_PATH" ;;
+# prepend VAR DIR: put DIR at the front of the colon-separated path
+# in the variable named VAR, unless it is already in it.
+prepend ()
+{
+    eval "prepend_val=\${$1}"
+    case ":${prepend_val}:" in
+      *:"$2":*) ;;
+      ::) eval "$1=\$2" ;;
+      *) eval "$1=\"\$2:\${prepend_val}\"" ;;
     esac
-  done
-fi
-export GUILE_LOAD_PATH
+}
 
-if [ x"$GUILE_LOAD_COMPILED_PATH" = x ]
-then
-  GUILE_LOAD_COMPILED_PATH="${top_builddir}"
-else
-  for d in "${top_builddir}"
-  do
-    # This hair prevents double inclusion.
-    # The ":" prevents prefix aliasing.
-    case x"$GUILE_LOAD_COMPILED_PATH" in
-      x*${d}:*) ;;
-      *) GUILE_LOAD_COMPILED_PATH="${d}:$GUILE_LOAD_COMPILED_PATH" ;;
-    esac
-  done
-fi
+# The Scheme modules are in the source tree, and the compiled modules
+# are in the build tree.
+prepend GUILE_LOAD_PATH "${top_srcdir}/src"
+export GUILE_LOAD_PATH
+prepend GUILE_LOAD_COMPILED_PATH "${top_builddir}/src"
 export GUILE_LOAD_COMPILED_PATH
 
 # Don't look in installed dirs for guile modules
@@ -92,20 +74,18 @@ export GUILE_LOAD_COMPILED_PATH
 #   export GUILE_SYSTEM_EXTENSIONS_PATH=
 # fi
 
-# handle LTDL_LIBRARY_PATH (no clobber)
-ltdl_prefix=""
-dyld_prefix=""
+# The extension library is in the build tree.
 for dir in $subdirs_with_ltlibs ; do
-    ltdl_prefix="${top_builddir}/${dir}:${ltdl_prefix}"
-    dyld_prefix="${top_builddir}/${dir}/.libs:${dyld_prefix}"
+    prepend LTDL_LIBRARY_PATH "${top_builddir}/${dir}"
+    prepend DYLD_LIBRARY_PATH "${top_builddir}/${dir}/.libs"
 done
-LTDL_LIBRARY_PATH="${ltdl_prefix}$LTDL_LIBRARY_PATH"
 export LTDL_LIBRARY_PATH
-DYLD_LIBRARY_PATH="${dyld_prefix}$DYLD_LIBRARY_PATH"
 export DYLD_LIBRARY_PATH
 
-# handle PATH (no clobber)
-PATH="${top_srcdir}/tools:${PATH}"
+# The scripts are in the source tree, and guile-ncurses-shell is in
+# the build tree.
+prepend PATH "${top_srcdir}/tools"
+prepend PATH "${top_builddir}/tools"
 export PATH
 
 exec "$@"
