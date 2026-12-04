@@ -7790,9 +7790,9 @@ pointing to a list of strings; a fourth integer flag argument to
 enable case-sensitivity; and a fifth int flag argument specifying
 whether a partial match must be a unique one (if this flag is off, a
 prefix matches the first of any set of more than one list elements
-with that prefix). Please notice that the string list is not copied,
-only a reference to it is stored in the field. So you should avoid
-using a list that lives in automatic variables on the stack.
+with that prefix).  The list must hold at least one string, and only
+strings, or a @code{wrong-type-arg} error is thrown.  The strings are
+copied, so the list may be changed afterwards.
 @item TYPE_INTEGER
 Integer data.  Requires a third int argument controlling the
 precision, a fourth long argument constraining minimum value, and a
@@ -8400,8 +8400,9 @@ It will throw an error if no new pseudoterminal is available.
 @end deffn
 
 @deffn Procedure ptsmakeraw fd-or-port
-Given a file descriptor or file port a pseudoterminal device,
-this sets that pseudoterminal to RAW mode.
+Given a file descriptor or file port of a pseudoterminal device,
+this sets that pseudoterminal to RAW mode.  The return value is
+unspecified.
 @end deffn
 
 @deffn Procedure unlockpt fd-or-port
