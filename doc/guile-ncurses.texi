@@ -1132,9 +1132,9 @@ hides all of that complexity, and presents the same API regardless of
 whether it used @file{libncurses} or @file{libncursew}.
 
 At this point, a C programmer familiar with @code{ncurses} might be
-wondering how to call @code{add-wch} to print, for example, a Chinese
+wondering how to call @code{add_wch} to print, for example, a Chinese
 character.  The guile ncurses library abstracts both the C ncurses
-function @code{addch} and the C ncurses function @code{add-wch} as the
+function @code{addch} and the C ncurses function @code{add_wch} as the
 Guile function @code{addch}.
 
 So, if your version of NCurses is the wide version @code{libncursesw},
@@ -1927,7 +1927,7 @@ screen.
 @findex panel-hidden
 Manipulate the panels with @code{show-panel}, @code{hide-panel},
 @code{move-panel} etc.  Make use of helper functions like
-@code{panel-hidden}.
+@code{panel-hidden?}.
 
 @item
 If you ever wish to convert the panel window back into a manually
@@ -2027,14 +2027,14 @@ Create the menu with @code{new-menu} by specifying the items with
 which it is to be attached.
 
 @item
-Post the menu with @code{menu-post} and refresh the screen.
+Post the menu with @code{post-menu} and refresh the screen.
 
 @item
 Process the user requests with a loop and do necessary updates to menu
 with @code{menu-driver}.
 
 @item
-Unpost the menu with @code{menu-unpost}.
+Unpost the menu with @code{unpost-menu}.
 
 @item
 End curses.
@@ -2278,17 +2278,17 @@ width of the field, and its position on the form.
 Create the forms with @code{new-form} by specifying the fields to be
 attached.
 @item
-Post the form with @code{form-post} and refresh the screen.
+Post the form with @code{post-form} and refresh the screen.
 @item
 Process the user requests with a loop and do necessary updates to the
 form with @code{form-driver}.
 @item
-Unpost the menu with @code{form-unpost}
+Unpost the form with @code{unpost-form}.
 @item
-If desired, explicitly free the memory allocated to menu with
+If desired, explicitly free the memory allocated to the form with
 @code{free-form}.
 @item
-If desired, explicitly free the memory allocated to menu item with
+If desired, explicitly free the memory allocated to the fields with
 @code{free-field}.
 @item
 End curses.
@@ -3576,7 +3576,7 @@ These procedure takes @var{x}, which can be either a simple character,
 a complex character, a simple string, or a complex string.  It returns
 a rendered character or string with an associated color pair @var{n}.
 
-This procedure should only be used if @code{start-color} has been
+This procedure should only be used if @code{start-color!} has been
 called.
 
 @end deffn
@@ -4532,7 +4532,7 @@ The @code{getch} routine reads a character from the terminal
 associated with the given window.  In no-delay mode, if no input is
 waiting, the value @code{#f} is returned.  In delay mode, the program
 waits until the system passes text through to the program.  Depending
-on the setting of cbreak, this is after one character (@code{cbreak}
+on the setting of cbreak, this is after one character (@code{cbreak!}
 mode), or after the first newline (@code{nocbreak!} mode).  In
 @code{halfdelay!} mode, the program waits until a character is typed
 or the specified timeout has been reached.
@@ -4743,8 +4743,7 @@ terminfo definitions.  Ncurses uses the terminfo definition.  If it
 says that KEY_ENTER is @kbd{C-M}, @code{getch} will return
 @code{KEY_ENTER} when you press @kbd{C-M}.
 
-When using @code{getch}, @code{wgetch}, @code{mvgetch}, or
-@code{mvwgetch}, nocbreak mode (@code{nocbreak!}) and echo mode
+When using @code{getch}, nocbreak mode (@code{nocbreak!}) and echo mode
 (@code{echo!}) should not be used at the same time.  Depending on the
 state of the TTY driver when each character is typed, the program may
 produce undesirable results.
@@ -5316,7 +5315,7 @@ It returns @code{OK} on success or @code{ERR} on failure.
 
 These functions provide an interface to mouse events.
 Mouse events are represented by @code{KEY_MOUSE} pseudo-key values in the
-@code{wgetch} input stream.
+@code{getch} input stream.
 
 To make mouse events visible, use the @code{mousemask} function.
 
@@ -5389,7 +5388,7 @@ change
 @end float
 
 Once a class of mouse events have been made visible in a window,
-calling the @code{wgetch} function on that window may return
+calling the @code{getch} procedure on that window may return
 @code{KEY_MOUSE} as an indicator that a mouse event has been queued.
 To read the event data and pop the event off the queue, call
 @code{getmouse}.
@@ -5442,9 +5441,6 @@ is @code{#t}, the procedure returns either a list of two elements
 @var{to-screen} is @code{#f}, the return a list of two elements of
 where the window-relative location @var{y}, @var{x} would be in
 stdscr-relative coordinates.
-
-The @code{mouse-trafo} procedure performs the same translation as
-@code{wmouse-trafo}, using @code{stdscr} for @var{win}.
 @end deffn
 
 @deffn Procedure wenclose? win y x
@@ -5970,8 +5966,8 @@ screen, the physical screen may be scrolled at the same time.
 @cindex Scrolling
 @findex scrollok!
 
-For positive @var{n}, the @code{scrl} and @code{wscrl} routines scroll
-the window up @code{n} lines (line i+n becomes i); otherwise scroll
+For positive @var{n}, the @code{scrl} routine scrolls
+the window up @code{n} lines (line i+n becomes i); otherwise it scrolls
 the window down @code{n} lines.  This involves moving the lines in the
 window character image structure.  The current cursor position is not
 changed.
@@ -6817,11 +6813,11 @@ These functions set or query the bit mask for @var{item}.  There is
 only one option bit mask, @code{O_SELECTABLE}.  When this is on, the
 item may be selected during menu processing.  It defaults to on.
 
-The procedure @code{set-item-opts} sets the bit mask of @var{item} to
+The procedure @code{set-item-opts!} sets the bit mask of @var{item} to
 @var{opts}.
 
-The procedure @code{menu-opts-on} turns the bits of @var{opts} on in @var{item}.
-The procedure @code{menu-opts-off} turns off the bits on @var{opts} in
+The procedure @code{item-opts-on!} turns the bits of @var{opts} on in @var{item}.
+The procedure @code{item-opts-off!} turns off the bits on @var{opts} in
 @var{item}.
 
 These routines will return @code{E_OK} on success or
@@ -6921,7 +6917,7 @@ to it through menu-driver.  This routine has three major input cases:
 @item
 The input is a form navigation request.  Navigation request codes are
 constants defined in the table below, which are distinct from the key
-and character codes returned by @code{wgetch}.
+and character codes returned by @code{getch}.
 @item
 The input is a printable character.  Printable characters (which must
 be positive, less than 256) are checked according to the program's
@@ -7133,10 +7129,10 @@ menu, and @code{#f} otherwise.
 The function @code{set-menu-opts!} sets all the given menu's option bits (menu
 option bits may be logically-OR'ed together).
 
-The function @code{menu-opts-on} turns on the given option bits, and
+The function @code{menu-opts-on!} turns on the given option bits, and
 leaves others alone.
 
-The function @code{menu-opts-off} turns off the given option bits, and
+The function @code{menu-opts-off!} turns off the given option bits, and
 leaves others alone.
 
 The following options are defined (all are on by default):
@@ -7344,7 +7340,7 @@ cases:
 @item
 The input is a form navigation request.  Navigation request codes are
 constants defined below, which are distinct from the key and character
-codes returned by @code{wgetch}.
+codes returned by @code{getch}.
 @item
 The input is a printable character.
 @item
