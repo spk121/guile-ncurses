@@ -25,19 +25,40 @@
 (use-modules (test automake-test-lib)
              (ncurses curses))
 
+;; Garbage collected objects are freed later, by an async in the
+;; curses thread, so wait for at least N deferred frees to have run
+;; since START, giving up after about two seconds.
+(define deferred-free-count (@@ (ncurses curses) %deferred-free-count))
+
+(define (frees-run)
+  (cadr (deferred-free-count)))
+
+(define (wait-for-frees start n)
+  (let loop ((i 0))
+    (cond ((>= (- (frees-run) start) n) #t)
+          ((>= i 100) #f)
+          (else
+           (gc)
+           (usleep 20000)
+           (loop (1+ i))))))
+
 (automake-test
- (let ((mainwin (initscr)))
+ (let* ((mainwin (initscr))
+        (start (frees-run)))
    (do ((i 0 (1+ i))) ((= i 50))
      (curscr)
      (stdscr))
-   (gc)
-   (gc)
-   (let ((cur (curscr)))
+   ;; The collector is conservative, so only ask that a quarter of
+   ;; the 100 discarded objects be freed.
+   (let ((freed (wait-for-frees start 25))
+         (cur (curscr)))
      (addstr mainwin "hello")
      (refresh mainwin)
      (endwin)
      (newline)
+     (format #t "discarded objects freed: ~s~%" freed)
      (format #t "curscr is a window: ~s~%" (window? cur))
      (format #t "stdscr is a window: ~s~%" (window? (stdscr)))
-     (and (window? cur)
+     (and freed
+          (window? cur)
           (window? (stdscr))))))

@@ -861,6 +861,10 @@ static scm_i_pthread_mutex_t pending_lock = SCM_I_PTHREAD_MUTEX_INITIALIZER;
 static pending_free *pending_head = NULL;
 static pending_free **pending_tail = &pending_head;
 static int pending_scheduled = 0;
+/* For tests: the number of frees that have been deferred, and the
+   number that have been run.  */
+static unsigned long pending_queued_count = 0;
+static unsigned long pending_run_count = 0;
 static SCM pending_proc = SCM_BOOL_F;
 static SCM curses_thread = SCM_BOOL_F;
 
@@ -883,10 +887,27 @@ gucu_run_pending_frees (void)
       next = p->next;
       p->func (p->a, p->b, p->c);
       free (p);
+      pending_run_count++;
       p = next;
     }
 
   return SCM_UNSPECIFIED;
+}
+
+/* Return a list of the number of frees that have been deferred and the
+   number that have been run, so that tests can wait for deferred frees
+   to complete.  */
+static SCM
+gucu_deferred_free_count (void)
+{
+  unsigned long queued;
+
+  scm_i_pthread_mutex_lock (&pending_lock);
+  queued = pending_queued_count;
+  scm_i_pthread_mutex_unlock (&pending_lock);
+
+  return scm_list_2 (scm_from_ulong (queued),
+                     scm_from_ulong (pending_run_count));
 }
 
 /* Arrange for FUNC to be called with A, B and C in the curses thread.
@@ -910,6 +931,7 @@ gucu_defer_free (gucu_free_func func, void *a, void *b, void *c)
   scm_i_pthread_mutex_lock (&pending_lock);
   *pending_tail = p;
   pending_tail = &p->next;
+  pending_queued_count++;
   schedule = !pending_scheduled;
   pending_scheduled = 1;
   scm_i_pthread_mutex_unlock (&pending_lock);
@@ -1392,6 +1414,8 @@ gucu_init_type ()
                            gucu_run_pending_frees));
       curses_thread = scm_gc_protect_object (scm_current_thread ());
 
+      scm_c_define_gsubr ("%deferred-free-count", 0, 0, 0,
+                          gucu_deferred_free_count);
       scm_c_define_gsubr ("mevent?", 1, 0, 0, gucu_is_mevent_p);
 
       screen_fo_type = makeFO (u8sym ("screen"),

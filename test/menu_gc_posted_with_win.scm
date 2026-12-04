@@ -25,6 +25,23 @@
              (ncurses curses)
              (ncurses menu))
 
+;; Garbage collected objects are freed later, by an async in the
+;; curses thread, so wait for at least N deferred frees to have run
+;; since START, giving up after about two seconds.
+(define deferred-free-count (@@ (ncurses curses) %deferred-free-count))
+
+(define (frees-run)
+  (cadr (deferred-free-count)))
+
+(define (wait-for-frees start n)
+  (let loop ((i 0))
+    (cond ((>= (- (frees-run) start) n) #t)
+          ((>= i 100) #f)
+          (else
+           (gc)
+           (usleep 20000)
+           (loop (1+ i))))))
+
 (define (make-posted)
   (let* ((win (newwin 10 20 0 0))
          (sub (derwin win 6 18 2 1))
@@ -35,14 +52,16 @@
     #t))
 
 (automake-test
- (let ((mainwin (initscr)))
+ (let* ((mainwin (initscr))
+        (start (frees-run)))
    (do ((i 0 (1+ i))) ((= i 100))
      (make-posted))
-   (gc)
-   (gc)
-   (gc)
-   (addstr mainwin "done")
-   (refresh mainwin)
-   (endwin)
-   (newline)
-   #t))
+   ;; Each menu frees 5 objects, but the collector is conservative,
+   ;; so only ask that a quarter of them be freed.
+   (let ((freed (wait-for-frees start 100)))
+     (addstr mainwin "done")
+     (refresh mainwin)
+     (endwin)
+     (newline)
+     (format #t "deferred frees run: ~s~%" (- (frees-run) start))
+     freed)))
