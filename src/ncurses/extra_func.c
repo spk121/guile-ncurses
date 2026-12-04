@@ -26,6 +26,7 @@
 #include <assert.h>
 #include <libguile.h>
 #include <sys/types.h>
+#include <unistd.h>
 #include <uniwidth.h>
 #include <unilbrk.h>
 #ifdef ENABLE_TERMIOS
@@ -131,19 +132,32 @@ gucu_cfsetospeed_x (SCM s_termios, SCM s_speed)
 }
 
 #ifdef HAVE_POSIX_OPENPT
-/* Returns the file descriptor of a new master pseudo-terminal. */
+static void
+close_fd (void *data)
+{
+  close (*(int *) data);
+}
+
+/* Returns a port for a new master pseudo-terminal. */
 SCM
 gucu_openpt (SCM s_flags)
 {
   int flags;
   int fd;
+  SCM port;
 
   SCM_ASSERT (scm_is_integer (s_flags), s_flags, SCM_ARG1, "openpt");
   flags = scm_to_int (s_flags);
   fd = posix_openpt (flags);
   if (fd == -1)
     scm_syserror ("openpt");
-  return scm_fdopen (scm_from_int (fd), scm_from_latin1_string ("rw0"));
+
+  /* Close FD if the port cannot be made.  */
+  scm_dynwind_begin (0);
+  scm_dynwind_unwind_handler (close_fd, &fd, 0);
+  port = scm_fdopen (scm_from_int (fd), scm_from_latin1_string ("r+0"));
+  scm_dynwind_end ();
+  return port;
 }
 #endif
 
