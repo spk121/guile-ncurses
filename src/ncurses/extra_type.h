@@ -32,8 +32,8 @@
 GUCU_LOCAL int _scm_is_termios (SCM x);
 GUCU_LOCAL struct termios *_scm_to_termios (SCM x);
 
-GUCU_API SCM gucu_is_termios_p (SCM x);
-GUCU_API SCM gucu_new_termios (void);
+GUCU_LOCAL SCM gucu_is_termios_p (SCM x);
+GUCU_LOCAL SCM gucu_new_termios (void);
 #endif /* ENABLE_TERMIOS */
 
 GUCU_LOCAL void gucu_extra_init_type (void);

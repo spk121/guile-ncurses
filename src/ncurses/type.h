@@ -83,12 +83,12 @@ GUCU_LOCAL SCM _scm_xchar_from_cchar (cchar_t * x);
 #endif
 GUCU_LOCAL SCM _scm_xchar_from_chtype (chtype x);
 
-GUCU_API SCM gucu_schar_from_char (SCM c);
-GUCU_API SCM gucu_schar_from_wchar (SCM c);
-GUCU_API SCM gucu_schar_to_char (SCM c);
-GUCU_API SCM gucu_schar_to_wchar (SCM c);
-GUCU_API SCM gucu_xchar_from_chtype (SCM c);
-GUCU_API SCM gucu_xchar_to_chtype (SCM c);
+GUCU_LOCAL SCM gucu_schar_from_char (SCM c);
+GUCU_LOCAL SCM gucu_schar_from_wchar (SCM c);
+GUCU_LOCAL SCM gucu_schar_to_char (SCM c);
+GUCU_LOCAL SCM gucu_schar_to_wchar (SCM c);
+GUCU_LOCAL SCM gucu_xchar_from_chtype (SCM c);
+GUCU_LOCAL SCM gucu_xchar_to_chtype (SCM c);
 
 
 /*****************************************************************************/
@@ -133,7 +133,7 @@ GUCU_LOCAL int _scm_is_mevent (SCM x);
 GUCU_LOCAL MEVENT *_scm_to_mevent (SCM x);
 GUCU_LOCAL SCM _scm_from_mevent (MEVENT *);
 
-GUCU_API SCM gucu_is_mevent_p (SCM x);
+GUCU_LOCAL SCM gucu_is_mevent_p (SCM x);
 
 GUCU_LOCAL int _scm_is_screen (SCM x);
 GUCU_LOCAL SCREEN *_scm_to_screen (SCM x);
@@ -142,7 +142,7 @@ GUCU_LOCAL void _scm_to_screen_and_ports (SCM x, SCREEN **screen,
                                           FILE **ifp, FILE **ofp);
 GUCU_LOCAL void _scm_free_screen (SCM x);
 
-GUCU_API SCM gucu_is_screen_p (SCM x);
+GUCU_LOCAL SCM gucu_is_screen_p (SCM x);
 
 extern SCM window_fo_type;
 
@@ -177,7 +177,7 @@ GUCU_LOCAL SCM _scm_from_new_window_like (SCM orig, WINDOW *win);
 GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
                                          WINDOW *win);
 
-GUCU_API SCM gucu_is_window_p (SCM x);
+GUCU_LOCAL SCM gucu_is_window_p (SCM x);
 
 GUCU_LOCAL void gucu_init_type (void);
 

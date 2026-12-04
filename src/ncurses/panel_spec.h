@@ -33,7 +33,7 @@ SCM gucu_panel_below (SCM pan);
 SCM gucu_set_panel_userdata (SCM pan, SCM data);
 SCM gucu_panel_userdata (SCM pan);
 #endif
-GUCU_API SCM gucu_panels_list (void);
+GUCU_LOCAL SCM gucu_panels_list (void);
 
 GUCU_LOCAL void gucu_panel_init_special (void);
 

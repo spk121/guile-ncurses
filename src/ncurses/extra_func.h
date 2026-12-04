@@ -27,47 +27,47 @@
 #include "visibility.h"
 
 #ifdef ENABLE_TERMIOS
-GUCU_API SCM gucu_cfgetispeed (SCM termios);
-GUCU_API SCM gucu_cfgetospeed (SCM termios);
-GUCU_API SCM gucu_cfmakeraw_x (SCM termios);
-GUCU_API SCM gucu_cfsetispeed_x (SCM termios, SCM speed);
-GUCU_API SCM gucu_cfsetospeed_x (SCM termios, SCM speed);
+GUCU_LOCAL SCM gucu_cfgetispeed (SCM termios);
+GUCU_LOCAL SCM gucu_cfgetospeed (SCM termios);
+GUCU_LOCAL SCM gucu_cfmakeraw_x (SCM termios);
+GUCU_LOCAL SCM gucu_cfsetispeed_x (SCM termios, SCM speed);
+GUCU_LOCAL SCM gucu_cfsetospeed_x (SCM termios, SCM speed);
 #ifdef HAVE_POSIX_OPENPT
-GUCU_API SCM gucu_openpt (SCM flags);
+GUCU_LOCAL SCM gucu_openpt (SCM flags);
 #endif
 #ifdef HAVE_GRANTPT
-GUCU_API SCM gucu_grantpt (SCM fd);
+GUCU_LOCAL SCM gucu_grantpt (SCM fd);
 #endif
 #ifdef HAVE_PTSNAME
-GUCU_API SCM gucu_ptsname (SCM fd);
+GUCU_LOCAL SCM gucu_ptsname (SCM fd);
 #endif
-GUCU_API SCM gucu_ptsmakeraw (SCM fd);
-GUCU_API SCM gucu_tcdrain (SCM fd);
-GUCU_API SCM gucu_tcflow (SCM fd, SCM action);
-GUCU_API SCM gucu_tcflush (SCM fd, SCM queue);
-GUCU_API SCM gucu_tcgetattr (SCM fd);
+GUCU_LOCAL SCM gucu_ptsmakeraw (SCM fd);
+GUCU_LOCAL SCM gucu_tcdrain (SCM fd);
+GUCU_LOCAL SCM gucu_tcflow (SCM fd, SCM action);
+GUCU_LOCAL SCM gucu_tcflush (SCM fd, SCM queue);
+GUCU_LOCAL SCM gucu_tcgetattr (SCM fd);
 #ifdef HAVE_TCGETSID
-GUCU_API SCM gucu_tcgetsid (SCM fd);
+GUCU_LOCAL SCM gucu_tcgetsid (SCM fd);
 #endif
-GUCU_API SCM gucu_tcsendbreak (SCM fd, SCM duration);
-GUCU_API SCM gucu_tcsetattr_x (SCM fd, SCM opt, SCM termios);
-GUCU_API SCM gucu_termios_iflag (SCM termios);
-GUCU_API SCM gucu_termios_oflag (SCM termios);
-GUCU_API SCM gucu_termios_cflag (SCM termios);
-GUCU_API SCM gucu_termios_lflag (SCM termios);
-GUCU_API SCM gucu_termios_cc (SCM termios, SCM c);
-GUCU_API SCM gucu_termios_iflag_set_x (SCM termios, SCM val);
-GUCU_API SCM gucu_termios_oflag_set_x (SCM termios, SCM val);
-GUCU_API SCM gucu_termios_cflag_set_x (SCM termios, SCM val);
-GUCU_API SCM gucu_termios_lflag_set_x (SCM termios, SCM val);
-GUCU_API SCM gucu_termios_cc_set_x (SCM termios, SCM pos, SCM cc);
+GUCU_LOCAL SCM gucu_tcsendbreak (SCM fd, SCM duration);
+GUCU_LOCAL SCM gucu_tcsetattr_x (SCM fd, SCM opt, SCM termios);
+GUCU_LOCAL SCM gucu_termios_iflag (SCM termios);
+GUCU_LOCAL SCM gucu_termios_oflag (SCM termios);
+GUCU_LOCAL SCM gucu_termios_cflag (SCM termios);
+GUCU_LOCAL SCM gucu_termios_lflag (SCM termios);
+GUCU_LOCAL SCM gucu_termios_cc (SCM termios, SCM c);
+GUCU_LOCAL SCM gucu_termios_iflag_set_x (SCM termios, SCM val);
+GUCU_LOCAL SCM gucu_termios_oflag_set_x (SCM termios, SCM val);
+GUCU_LOCAL SCM gucu_termios_cflag_set_x (SCM termios, SCM val);
+GUCU_LOCAL SCM gucu_termios_lflag_set_x (SCM termios, SCM val);
+GUCU_LOCAL SCM gucu_termios_cc_set_x (SCM termios, SCM pos, SCM cc);
 #ifdef HAVE_UNLOCKPT
-GUCU_API SCM gucu_unlockpt (SCM fd);
+GUCU_LOCAL SCM gucu_unlockpt (SCM fd);
 #endif
 #endif /* ENABLE_TERMIOS */
 
-GUCU_API SCM gucu_strwidth (SCM x);
-GUCU_API SCM gucu_string_split_at_line_endings (SCM str);
+GUCU_LOCAL SCM gucu_strwidth (SCM x);
+GUCU_LOCAL SCM gucu_string_split_at_line_endings (SCM str);
 
 GUCU_LOCAL void gucu_extra_init_function (void);
 #endif

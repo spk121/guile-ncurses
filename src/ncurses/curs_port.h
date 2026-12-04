@@ -42,9 +42,9 @@ License along with Guile-Ncurses.  If not, see
 
 #include "visibility.h"
 
-GUCU_API SCM gucu_newterm (SCM a, SCM b, SCM c);
-GUCU_API SCM gucu_getwin (SCM port);
-GUCU_API SCM gucu_putwin (SCM win, SCM port);
+GUCU_LOCAL SCM gucu_newterm (SCM a, SCM b, SCM c);
+GUCU_LOCAL SCM gucu_getwin (SCM port);
+GUCU_LOCAL SCM gucu_putwin (SCM win, SCM port);
 
 GUCU_LOCAL void gucu_init_port (void);
 
