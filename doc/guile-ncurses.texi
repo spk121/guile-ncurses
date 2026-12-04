@@ -849,7 +849,7 @@ problem with interactive Guile sessions using @code{curses} is that
 you are typing into the same screen that curses is trying to manage,
 which leads to confusing results.  The program
 @code{guile-ncurses-shell}, which must be run on X, starts an
-interactive guile session and creates and @code{xterm} that will be
+interactive guile session and creates an @code{xterm} that will be
 managed by curses.  The results of the curses function calls will
 appear in the @code{xterm}, instead of in the screen where the
 interactive guile session occurs.
@@ -6928,7 +6928,7 @@ The input is a printable character.  Printable characters (which must
 be positive, less than 256) are checked according to the program's
 locale settings.
 @item
-The input is the KEY_MOUSE special key associated with an mouse event.
+The input is the KEY_MOUSE special key associated with a mouse event.
 @end itemize
 
 The menu driver request are as follows.
@@ -7261,7 +7261,7 @@ The first four functions get and set those windows.  It is not
 necessary to set either window; by default, the driver code uses
 @code{stdscr} for both.
 
-The procedure @code{scale-menu}returns the minimum size required for
+The procedure @code{scale-menu} returns the minimum size required for
 the subwindow of @var{menu}.
 
 @code{set-menu-win!} and @code{set-menu-sub!} throw an error if the
@@ -7346,7 +7346,7 @@ codes returned by @code{getch}.
 @item
 The input is a printable character.
 @item
-The input is the KEY_MOUSE special key associated with an mouse event.
+The input is the KEY_MOUSE special key associated with a mouse event.
 @end itemize
 
 The form driver requests are as follows:
@@ -8019,7 +8019,7 @@ echoing or special processing and with 8-bit characters allowed.
 
 @deffn Procedure termios? x
 This procedure returns @code{#t} if @var{x} is of the
-@code{#<termios>} type./
+@code{#<termios>} type.
 @end deffn
 
 @deffn Procedure %termios-debug term
@@ -8312,7 +8312,7 @@ the port or file descriptor to those in @var{termios}.
 If @var{option} is TCSANOW, the change shall occur immediately.
 
 If it is TCSADRAIN, the change shall occur after all output written to
-the the port is transmitted. This function should be used when
+the port is transmitted. This function should be used when
 changing parameters that affect output.
 
 If it is TCSAFLUSH, the change shall occur after all output written to
@@ -8383,20 +8383,20 @@ on the master pseudoterminal.
 Create a file port for @code{ptsname}, which should probably be
 unbuffered.
 @item
-Use @code{ptsmakeraw} on each pseudoterminal to set its communcation to
+Use @code{ptsmakeraw} on each pseudoterminal to set its communication to
 raw mode, or use @code{tcsetattr!} to modify the communication behavior
 between master and slave if something other than raw mode is expected.
 @end itemize
 
 @deffn Procedure openpt flags
-Returns a unbuffered read/write port for a new master pseudoterminal.
+Returns an unbuffered read/write port for a new master pseudoterminal.
 The @var{flags} is a @code{logior} of zero or more of @code{O_RDWR} and
 @code{O_NOCTTY}, which are Guile's own constants, as used by
 @code{open}.  Usually @code{O_RDWR} is expected.  @code{O_NOCTTY}
 keeps the pseudoterminal from becoming the controlling terminal of
 the process.
 
-It will throw an error is no new pseudoterminal is available.
+It will throw an error if no new pseudoterminal is available.
 @end deffn
 
 @deffn Procedure ptsmakeraw fd-or-port
