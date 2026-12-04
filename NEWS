@@ -31,6 +31,9 @@ Release 3.2
     needs TeX.
   - The libtool version of the library is now 13:0:0, so the shared
     library is libguile-ncurses.so.13.
+  - The shared library now exports only the functions that the Scheme
+    modules pass to load-extension.  On ELF systems it used to export
+    every function and variable in it.
 
 - changes to memory management and the order of calls
   - Several memory corruption bugs were fixed.
