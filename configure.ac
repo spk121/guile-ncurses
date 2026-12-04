@@ -158,7 +158,7 @@ AS_IF([test "$with_ncursesw" = check],
                                  [1],
                                  [Define if you have libncursesw])
                        with_ncursesw=yes],
-                      [AC_MSG_FAILURE([the ncursesw library was not found; use --without-ncursesw to build without wide character support])])])
+                      [AC_MSG_FAILURE([the wide-character ncursesw library was not found.  Guile-Ncurses may build with the standard, non-wide-character ncurses library instead: run configure with --without-ncursesw])])])
 
 AS_IF([test "$with_ncursesw" = no],
       [AC_SEARCH_LIBS([initscr], [ncurses],
@@ -169,6 +169,9 @@ AS_IF([test "$with_ncursesw" = no],
 
 AM_CONDITIONAL([WIDE], [test "$with_ncursesw" = yes])
 
+AC_SEARCH_LIBS([u32_strconv_from_locale], [unistring],
+               [],
+               [AC_MSG_ERROR([the unistring library is required])])
 
 # Check for the menu, panel, and form libraries
 if test "$with_ncursesw" = no
@@ -183,9 +186,6 @@ then
                  [],
                  [AC_MSG_ERROR([the ncurses panel library is required])])
 else
-  AC_SEARCH_LIBS([u32_strconv_from_locale], [unistring],
-                 [],
-                 [AC_MSG_ERROR([the unistring library is required when wide curses is used])])
   AC_SEARCH_LIBS([new_menu], [menuw],
                  [],
                  [AC_MSG_ERROR([the ncurses menuw library is required])])
