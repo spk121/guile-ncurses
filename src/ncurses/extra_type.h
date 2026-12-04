@@ -31,7 +31,6 @@
 #ifdef ENABLE_TERMIOS
 GUCU_LOCAL int _scm_is_termios (SCM x);
 GUCU_LOCAL struct termios *_scm_to_termios (SCM x);
-GUCU_LOCAL SCM _scm_from_termios (struct termios *x);
 
 GUCU_API SCM gucu_is_termios_p (SCM x);
 GUCU_API SCM gucu_new_termios (void);

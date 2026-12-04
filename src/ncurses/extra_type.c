@@ -21,11 +21,8 @@
 */
 #include <config.h>
 
-#include <assert.h>
 #include <libguile.h>
-#include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 #ifdef ENABLE_TERMIOS
 #include <termios.h>
 #endif
@@ -36,81 +33,21 @@
 
 static SCM termios_fo_type;
 
-static void gc_free_termios (SCM x);
-
-/* termios -- in C, a TERMIOS.  In Scheme, a foreign object that
- * contains the pointer */
+/* termios -- in C, a struct termios.  In Scheme, a foreign object
+   that holds a pointer to one.  The struct holds no pointers, and the
+   garbage collector frees it with the foreign object.  */
 
 int
 _scm_is_termios (SCM x)
 {
-  if (SCM_IS_A_P (x, termios_fo_type))
-    {
-      if (scm_foreign_object_ref (x, 0) == NULL)
-        return 0;
-      else
-        return 1;
-    }
-  else
-    return 0;
+  return SCM_IS_A_P (x, termios_fo_type);
 }
 
 struct termios *
 _scm_to_termios (SCM x)
 {
-  struct termios *gp;
-
   scm_assert_foreign_object_type (termios_fo_type, x);
-
-  gp = (struct termios *) scm_foreign_object_ref (x, 0);
-
-  return gp;
-}
-
-SCM
-_scm_from_termios (struct termios *x)
-{
-  SCM s_termios;
-
-  assert (x != NULL);
-
-  s_termios = scm_make_foreign_object_1 (termios_fo_type, x);
-
-  assert (x == (struct termios *) scm_foreign_object_ref (s_termios, 0));
-
-#if 0
-  if (0)
-    {
-      fprintf (stderr, "Making foreign object from termios based on *%p\n",
-               x);
-    }
-#endif
-
-  return (s_termios);
-}
-
-static void
-gc_free_termios (SCM x)
-{
-  struct termios *gp;
-
-  gp = (struct termios *) scm_foreign_object_ref (x, 0);
-
-  assert (gp != NULL);
-  if (0)
-    {
-      fprintf (stderr, "Freeing termios at %p\n", gp);
-      fprintf (stderr, "Flags: I %u O %u C %u L %u\n", gp->c_iflag,
-               gp->c_oflag, gp->c_cflag, gp->c_lflag);
-      fprintf (stderr, "Speed: O %u I %u\n", cfgetospeed (gp),
-               cfgetispeed (gp));
-      fflush (stderr);
-      sleep (1);
-    }
-
-  scm_gc_free (gp, sizeof (struct termios), "termios");
-
-  scm_foreign_object_set_x (x, 0, NULL);
+  return (struct termios *) scm_foreign_object_ref (x, 0);
 }
 
 SCM
@@ -126,7 +63,7 @@ gucu_new_termios (void)
   SCM fo;
 
   /* Step 1: Allocate memory */
-  gp = scm_gc_malloc (sizeof (struct termios), "termios");
+  gp = scm_gc_malloc_pointerless (sizeof (struct termios), "termios");
 
   /* Step 2: initialize it with C code */
   memset (gp, 0, sizeof (struct termios));
@@ -147,7 +84,7 @@ gucu_extra_init_type ()
   termios_fo_type =
     scm_make_foreign_object_type (scm_from_utf8_symbol ("termios"),
                                   scm_list_1 (scm_from_utf8_symbol ("data")),
-                                  gc_free_termios);
+                                  NULL);
   scm_c_define_gsubr ("termios?", 1, 0, 0, gucu_is_termios_p);
 
   scm_c_define_gsubr ("new-termios", 0, 0, 0, gucu_new_termios);
