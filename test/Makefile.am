@@ -196,6 +196,7 @@ NARROWTESTS = \
  curs_util_keyname_2.scm \
  curs_util_keyname_3.scm \
  curs_util_putwin_getwin.scm \
+ curs_util_putwin_port_error.scm \
  curs_util_putwin.scm \
  curs_util_unctrl_1.scm \
  curs_util_unctrl_2.scm \
