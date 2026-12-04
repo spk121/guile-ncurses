@@ -505,8 +505,8 @@ AM_CONDITIONAL([HAVE_XTERM_TERMINFO],[test "$havexterm" = yes])
 ##################
 #  Output
 
-AC_CONFIG_FILES([Makefile src/ncurses/Makefile doc/Makefile m4/Makefile])
-AC_CONFIG_FILES([build_aux/Makefile tools/Makefile])
+AC_CONFIG_FILES([Makefile src/ncurses/Makefile doc/Makefile])
+AC_CONFIG_FILES([tools/Makefile])
 AC_CONFIG_FILES([test/Makefile])
 AC_CONFIG_FILES([tools/uninstalled-env], [chmod +x tools/uninstalled-env])
 AC_OUTPUT

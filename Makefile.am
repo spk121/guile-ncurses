@@ -2,7 +2,7 @@
 
 # Makefile for the top-level directory of GNU Guile-Ncurses.
 #
-# Copyright 2009, 2010, 2016 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2016, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -24,4 +24,4 @@ AM_DISTCHECK_CONFIGURE_FLAGS = --with-gnu-filesystem-hierarchy
 # Additional files to distribute
 EXTRA_DIST = README.cygwin README.mingw README.openbsd
 
-SUBDIRS = src/ncurses doc m4 build_aux tools test
+SUBDIRS = src/ncurses doc tools test
