@@ -274,7 +274,7 @@ nothing on an empty line, and never join lines."
            (mode-str (if (eq? (state-mode state) 'insert) "INSERT" "NORMAL"))
            (status-left (format #f "-- ~a -- ~a~a" mode-str name flag))
            (status-right (format #f "  ~a,~a" (+ (state-row state) 1) (+ (state-col state) 1)))
-           (max-left (- cols (string-length status-right)))
+           (max-left (max 0 (- cols (string-length status-right))))
            (left (if (> (string-length status-left) max-left)
                      (substring status-left 0 max-left)
                      status-left))
@@ -292,8 +292,15 @@ nothing on an empty line, and never join lines."
                       (substring (state-message state) 0 cols)
                       (state-message state))))
 
-    ;; Cursor position
-    (move win (- (state-row state) (state-top state)) (state-col state))
+    ;; Cursor position: after the command being typed, in command
+    ;; mode; otherwise, at the cursor, or at the last column if the
+    ;; cursor is past the part of a long line that is shown.
+    (if (eq? (state-mode state) 'command)
+        (move win (- rows 2) (min (- cols 1)
+                                  (+ 1 (string-length (state-cmdline state)))))
+        (move win
+              (- (state-row state) (state-top state))
+              (min (- cols 1) (state-col state))))
     (refresh win)))
 
 ;; ------------------------------------------------------------------
@@ -366,7 +373,8 @@ nothing on an empty line, and never join lines."
 
      ((and (eqv? p #\g) (eqv? k #\g))
       (goto-top! state)
-      (set-state-pending! state #f))
+      (set-state-pending! state #f)
+      (set-state-message! state ""))
 
      ;; Any other key after a pending prefix: cancel it
      (p
