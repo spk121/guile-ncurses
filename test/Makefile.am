@@ -1,6 +1,6 @@
 # Makefile.am for guile-ncurses/test.
 #
-# Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -258,6 +258,7 @@ NARROWTESTS = \
  form_data_behind.scm \
  form_field_attributes_set.scm \
  form_field_attributes_set_back.scm \
+ form_field_attributes_set_field_fore.scm \
  form_field_attributes_set_pad.scm \
  form_field_field_count_one.scm \
  form_field_move_field.scm \
