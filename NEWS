@@ -29,6 +29,8 @@ Release 3.2
   - The remaining code for Guile 1.6 and 1.8 is removed.
   - "make distcheck" no longer builds the DVI manual, and so no longer
     needs TeX.
+  - The libtool version of the library is now 13:0:0, so the shared
+    library is libguile-ncurses.so.13.
 
 - changes to memory management and the order of calls
   - Several memory corruption bugs were fixed.
@@ -52,6 +54,12 @@ Release 3.2
     Delete those first.
   - curscr and stdscr are never freed by the garbage collector.
 
+- names that were exported but never defined are no longer exported:
+  open-curses-port in (ncurses curses), panel-window and
+  replace-panel! in (ncurses panel), menu-items and set-menu-items!
+  in (ncurses menu), and O_RDRW in (ncurses extra).  Using any of them
+  raised an unbound variable error.
+
 - changes to the (ncurses curses) base library
   - instr: an N of -1, the default, returns the rest of the line; an N
     less than -1 is an error; and it returns #f instead of aborting
@@ -73,16 +81,28 @@ Release 3.2
 
 - changes to the (ncurses menu) library
   - item=? raises a wrong-type-arg error when not given two items.
+  - menu-request-name raises an out-of-range error for a value that is
+    not a request code.
 
 - changes to the (ncurses extra) library
   - wcwidth is always exported, and measures the whole of a string
     holding a NUL character.
   - ptsmakeraw now returns an unspecified value.
+  - O_NOCTTY is no longer exported, so Guile's own O_NOCTTY, which has
+    the same value, is used without a warning about overriding a core
+    binding.
   - termios-csize-set! and termios-makeraw!, which always failed, now
     work.  termios-makeraw! does what cfmakeraw! does.
   - The termios flags and speeds are no longer limited to the size of
     an unsigned int, which is smaller than tcflag_t and speed_t on
     some systems, such as macOS and the BSDs.
+
+- changes to the manual
+  - Exported procedures that were missing from the manual are
+    documented, and procedures documented by the wrong name are
+    corrected.
+  - Procedures that throw errors are no longer documented as
+    returning error codes.
 
 - changes to the tools
   - New example program gucu-vi, a tiny vi-like editor.  It is in the
