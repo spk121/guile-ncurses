@@ -2,7 +2,7 @@
 
 ;; extra.scm
 
-;; Copyright 2010, 2011, 2016, 2019 Free Software Foundation, Inc.
+;; Copyright 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
