@@ -1,6 +1,6 @@
 # Makefile for the toolsdirectory of GNU Guile-Ncurses.
 #
-# Copyright 2009, 2010, 2014, 2016 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2014, 2016, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -29,8 +29,7 @@ bin_PROGRAMS = guile-ncurses-shell
 endif
 guile_ncurses_shell_SOURCES = shell.c
 
-AM_CPPFLAGS = $(GUILE_CFLAGS) -I $(top_builddir)/lib \
-	-DLOCALEDIR=\"$(localedir)\"
+AM_CPPFLAGS = $(GUILE_CFLAGS)
 
 if WARN
 AM_CPPFLAGS +=  -Wall -Wextra -Wstrict-prototypes			\
@@ -43,11 +42,9 @@ if WIDE
 AM_CPPFLAGS += -D_XOPEN_SOURCE_EXTENDED
 endif
 
-# Clear out the autoconf-detected ncurses libraries, since
-# guile-ncurses-shell doesn't link to them directly.  It relies on the
-# Guile ncurses module to pull in the ncurses libraries.
-LIBS=
-LDADD = -lutil $(GUILE_LDFLAGS)
+# guile-ncurses-shell is not linked with the curses libraries.  It
+# relies on the Guile ncurses module to load them.
+LDADD = $(UTIL_LIBS) $(GUILE_LTLIBS)
 
 EXTRA_DIST = uninstalled-env.in ncurses-keyboard-test posix-explorer gdb-test.sh
 ETAGS_ARGS = shell.[ch] --language=scheme ncurses-keyboard-test

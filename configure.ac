@@ -147,6 +147,11 @@ then
                   [AC_MSG_FAILURE([curses.h could not be found])])
 fi
 
+# The curses libraries are added to LIBS while checking for them and
+# their functions, and then moved to CURSES_LIBS, so that only
+# libguile-ncurses is linked with them.
+gucu_save_LIBS=$LIBS
+
 AS_IF([test "$with_ncursesw" = check],
       [AC_SEARCH_LIBS([initscr], [ncursesw],
                       [AC_DEFINE([HAVE_NCURSESW],
@@ -390,6 +395,27 @@ AC_CHECK_FUNCS([cfmakeraw fopencookie ptsname posix_openpt grantpt unlockpt tcge
 
 # Check for ncurses library functions
 AC_CHECK_FUNCS([key_defined term_attrs set_tabsize is_pad is_subwin form_driver_w wgetdelay has_mouse])
+
+CURSES_LIBS=
+for gucu_lib in "$ac_cv_search_initscr" \
+                "$ac_cv_search_u32_strconv_from_locale" \
+                "$ac_cv_search_new_menu" "$ac_cv_search_new_form" \
+                "$ac_cv_search_new_panel"
+do
+  AS_CASE([$gucu_lib],
+          ["" | "none required" | no], [],
+          [CURSES_LIBS="$gucu_lib $CURSES_LIBS"])
+done
+AC_SUBST([CURSES_LIBS])
+LIBS=$gucu_save_LIBS
+
+# guile-ncurses-shell needs openpty, which may be in libutil
+AC_SEARCH_LIBS([openpty], [util])
+AS_CASE([$ac_cv_search_openpty],
+        ["none required" | no], [UTIL_LIBS=],
+        [UTIL_LIBS=$ac_cv_search_openpty])
+AC_SUBST([UTIL_LIBS])
+LIBS=$gucu_save_LIBS
 
 # Later something should be done with this
 # AC_FUNC_MALLOC
