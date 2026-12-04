@@ -28,7 +28,7 @@ jobs:
         with:
           packages: >-
             autoconf automake libtool make gcc-core pkg-config texinfo
-            guile3.0 guile3.0-devel libncurses-devel libunistring-devel
+            guile3.0 libguile3.0-devel libncurses-devel libunistring-devel
             ncurses
 
       - name: Bootstrap
