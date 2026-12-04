@@ -88,8 +88,9 @@ Release 3.2
     not a request code.
 
 - changes to the (ncurses extra) library
-  - wcwidth is always exported, and measures the whole of a string
-    holding a NUL character.
+  - wcwidth is always exported, measures the whole of a string
+    holding a NUL character, and no longer throws an error for a
+    single complex character.
   - ptsmakeraw now returns an unspecified value.
   - O_NOCTTY is no longer exported, so Guile's own O_NOCTTY, which has
     the same value, is used without a warning about overriding a core
