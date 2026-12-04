@@ -109,13 +109,17 @@
       (call-with-input-file filename
         (lambda (p)
           (let loop ((acc '()))
-            (let ((line (read-line p 'concat)))
+            (let ((line (read-line p)))
               (if (eof-object? line)
                   (set-state-lines! state (reverse acc))
-                  (loop (cons line acc))))))))
+                  (loop (cons line acc)))))))
+      (set-state-message! state (string-append "Loaded " filename)))
     (lambda args
       (set-state-lines! state '(""))
-      (set-state-message! state "[New File]")))
+      (set-state-message! state
+                          (if (file-exists? filename)
+                              (string-append "Can't read " filename)
+                              (string-append filename " [New File]")))))
   (when (null? (state-lines state))
     (set-state-lines! state '("")))
   (set-state-row! state 0)
@@ -124,19 +128,31 @@
   (set-state-modified! state #f))
 
 (define (save-file! state filename)
-  (call-with-output-file filename
-    (lambda (p)
-      (let loop ((lines (state-lines state)))
-        (cond
-         ((null? lines) #t)
-         ((null? (cdr lines))
-          (display (car lines) p))
-         (else
-          (display (car lines) p)
-          (newline p)
-          (loop (cdr lines)))))))
-  (set-state-modified! state #f)
-  (set-state-message! state (string-append "Wrote " filename)))
+  "Write the buffer to FILENAME, ending each line with a newline.  An
+empty buffer is written as an empty file.  Return #t if it was
+written; otherwise, show the error and return #f."
+  (catch #t
+    (lambda ()
+      (call-with-output-file filename
+        (lambda (p)
+          (unless (equal? (state-lines state) '(""))
+            (for-each (lambda (line)
+                        (display line p)
+                        (newline p))
+                      (state-lines state)))))
+      (set-state-modified! state #f)
+      (set-state-message! state (string-append "Wrote " filename))
+      #t)
+    (lambda (key . args)
+      (set-state-message! state
+                          (string-append "Can't write " filename ": "
+                                         (if (and (= (length args) 4)
+                                                  (string? (cadr args))
+                                                  (list? (caddr args)))
+                                             (apply format #f (cadr args)
+                                                    (caddr args))
+                                             (symbol->string key))))
+      #f)))
 
 ;; ------------------------------------------------------------------
 ;; Buffer operations
@@ -299,8 +315,7 @@
 
      ((member cmd '("wq" "x"))
       (if (state-filename state)
-          (begin
-            (save-file! state (state-filename state))
+          (when (save-file! state (state-filename state))
             (set-state-mode! state 'quit))
           (set-state-message! state "No file name")))
 
@@ -313,9 +328,8 @@
       (let ((fn (trim (substring cmd 2))))
         (if (string-null? fn)
             (set-state-message! state "No file name")
-            (begin
-              (set-state-filename! state fn)
-              (save-file! state fn)))))
+            (when (save-file! state fn)
+              (set-state-filename! state fn)))))
 
      ((string-prefix? "e " cmd)
       (let ((fn (trim (substring cmd 2))))
@@ -323,17 +337,13 @@
             (set-state-message! state "No write since last change")
             (if (string-null? fn)
                 (set-state-message! state "No file name")
-                (begin
-                  (load-file! state fn)
-                  (set-state-message! state (string-append "Loaded " fn)))))))
+                (load-file! state fn)))))
 
      ((string-prefix? "e! " cmd)
       (let ((fn (trim (substring cmd 3))))
         (if (string-null? fn)
             (set-state-message! state "No file name")
-            (begin
-              (load-file! state fn)
-              (set-state-message! state (string-append "Loaded " fn))))))
+            (load-file! state fn))))
 
      (else
       (set-state-message! state (string-append "Unknown command: " cmd)))))
@@ -479,7 +489,8 @@
           (cbreak!)
           (noecho!)
           (keypad! mainwin #t)
-          (set-state-message! state "Type :w to save, :q to quit"))
+          (when (string-null? (state-message state))
+            (set-state-message! state "Type :w to save, :q to quit")))
         (lambda ()
           (event-loop mainwin state))
         (lambda ()
