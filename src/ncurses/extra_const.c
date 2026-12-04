@@ -175,8 +175,6 @@ gucu_extra_init_const ()
   F (ONOCR);
 #endif
 
-  D (ONLCR);
-  D (ONLRET);
   D (OPOST);
   D (TCIFLUSH);
   D (TCIOFF);
