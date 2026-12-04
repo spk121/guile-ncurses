@@ -1,7 +1,7 @@
 /*
   extra_const.c
 
-  Copyright 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+  Copyright 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -175,8 +175,6 @@ gucu_extra_init_const ()
   F (ONOCR);
 #endif
 
-  D (ONLCR);
-  D (ONLRET);
   D (OPOST);
   D (TCIFLUSH);
   D (TCIOFF);

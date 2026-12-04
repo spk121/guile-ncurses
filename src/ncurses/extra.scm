@@ -258,8 +258,7 @@
      (else #f))))
 
 (define (termios-csize-set! term siz)
-  (let ((c (logand CSIZE (termios-cflag term)))
-        (rest (lognot (logand (lognot CSIZE) (termios-cflag term)))))
+  (let ((rest (logand (lognot CSIZE) (termios-cflag term))))
     (cond
      ((= siz 5) (termios-cflag-set! term (logior rest CS5)))
      ((= siz 6) (termios-cflag-set! term (logior rest CS6)))
@@ -267,9 +266,8 @@
      ((= siz 8) (termios-cflag-set! term (logior rest CS8))))))
 
 (define (termios-makeraw! term)
-  (termios-csize-set! term 8)
-  (termios-flag-clear! term '(IGNBRK BRKINT PARMRK ISTROP INLCR IGNCR ICRNL IXON))
-  (termios-flag-clear! tgerm '(OPOST ECHO ECHONL ICANON ISIG IEXTEN CSIZE PARENB)))
+  "Set TERM for raw input and output, as cfmakeraw does."
+  (cfmakeraw! term))
 
 (define (termios-veof-get term) (termios-cc term VEOF))
 (define (termios-veol-get term) (termios-cc term VEOL))
