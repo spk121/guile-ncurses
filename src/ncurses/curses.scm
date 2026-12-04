@@ -1896,7 +1896,9 @@ in the given window.  Optionally move to X, Y before doing the insertion."
 (define* (instr win #:key y x (n -1))
   "Returns, as a simple string, the characters starting at the current
 position in the given window.  If N is given, the string will contain
-no more than N characters.  If Y and X are given, move to X, Y first."
+no more than N characters; an N of -1, the default, gets the rest of
+the line.  If Y and X are given, move to X, Y first.  Returns #f if the
+characters cannot be read."
   (assert-window win)
   (assert-pos-if-defined x y)
   (assert-integer n)

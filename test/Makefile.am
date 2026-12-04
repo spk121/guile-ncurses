@@ -142,6 +142,7 @@ NARROWTESTS = \
  curs_insstr_insstr.scm \
  curs_insstr_insstr_yx.scm \
  curs_insstr_insstr_n.scm \
+ curs_instr_bounds.scm \
  curs_instr_instr.scm \
  curs_instr_instr_n.scm \
  curs_instr_instr_yxn.scm \

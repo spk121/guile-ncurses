@@ -5158,7 +5158,9 @@ completion.
 This routine returns a unrendered string, extracted starting at the
 current cursor position in the named window. Attributes are stripped
 from the characters.  If @var{n} is specified, it returns a leading
-substring at most @var{n} characters long.
+substring at most @var{n} characters long.  An @var{n} of -1, the
+default, returns the rest of the line, and an @var{n} less than -1 is
+an error.  It returns @code{#f} if the characters cannot be read.
 
 @end deffn
 
