@@ -597,17 +597,13 @@ gucu_strwidth (SCM str)
   SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
   len = scm_c_string_length (str);
   /* Add up the widths, as u32_strwidth does, but without stopping at
-     a NUL.  As with u32_strwidth, the width is -1 if any character
-     has no width.  */
+     a NUL.  As in u32_strwidth, control characters, which have no
+     width, are skipped.  */
   for (i = 0; i < len; i++)
     {
       int w = uc_width (SCM_CHAR (scm_c_string_ref (str, i)), "UTF-8");
-      if (w < 0)
-        {
-          width = -1;
-          break;
-        }
-      width += w;
+      if (w > 0)
+        width += w;
     }
   scm_remember_upto_here_1 (str);
   return scm_from_int (width);
