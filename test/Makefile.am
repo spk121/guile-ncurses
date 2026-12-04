@@ -259,6 +259,7 @@ NARROWTESTS = \
  form_page_field_index.scm \
  form_page_set_new_page.scm \
  form_field_just.scm \
+ form_field_type_enum.scm \
  form_field_opts_default.scm \
  form_field_opts_set.scm \
  form_field_opts_on.scm \
