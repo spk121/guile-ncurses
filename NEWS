@@ -34,6 +34,9 @@ Release 3.2
   - The shared library now exports only the functions that the Scheme
     modules pass to load-extension.  On ELF systems it used to export
     every function and variable in it.
+  - README.cygwin, README.mingw and README.openbsd are removed.
+    Cygwin needs no special steps, and MinGW and OpenBSD are not
+    tested.  README lists the systems that were tested.
 
 - changes to memory management and the order of calls
   - Several memory corruption bugs were fixed.
