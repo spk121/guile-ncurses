@@ -409,7 +409,7 @@ nothing on an empty line, and never join lines."
     (set-state-mode! state 'normal)
     (set-state-col! state (max 0 (- (state-col state) 1))))
 
-   ((or (eqv? k #\bs) (equal? k KEY_BACKSPACE) (equal? k 127))
+   ((or (eqv? k #\bs) (eqv? k #\del) (equal? k KEY_BACKSPACE))
     (delete-backward! state))
 
    ((or (eqv? k #\nl) (eqv? k #\cr) (equal? k KEY_ENTER))
@@ -433,7 +433,7 @@ nothing on an empty line, and never join lines."
     (set-state-message! state "")
     (set-state-mode! state 'normal))
 
-   ((or (eqv? k #\bs) (equal? k KEY_BACKSPACE) (equal? k 127))
+   ((or (eqv? k #\bs) (eqv? k #\del) (equal? k KEY_BACKSPACE))
     (when (> (string-length (state-cmdline state)) 0)
       (set-state-cmdline! state (substring (state-cmdline state)
                                            0
