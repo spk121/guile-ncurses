@@ -331,10 +331,21 @@ _scm_is_list_of_unattached_fields (SCM fields)
 // N.B.: form->field must point to a C array containing the FIELD *
 // contained in the SCM fields.
 
+/* A form that has been freed with free-form keeps its type but has a
+   NULL FORM *.  It is not treated as a form, because ncurses would
+   apply any operation on a NULL FORM * to its global default form.  */
 int
 _scm_is_form (SCM x)
 {
-  return SCM_IS_A_P (x, form_fo_type);
+  if (SCM_IS_A_P (x, form_fo_type))
+    {
+      if (scm_foreign_object_ref (x, 0) != NULL)
+        return 1;
+      else
+        return 0;
+    }
+  else
+    return 0;
 }
 
 FORM *

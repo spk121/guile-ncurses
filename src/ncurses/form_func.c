@@ -781,13 +781,12 @@ gucu_set_form_page_x (SCM form, SCM n)
 SCM
 gucu_set_form_sub_x (SCM form, SCM win)
 {
-  scm_assert_foreign_object_type (form_fo_type, form);
-
+  SCM_ASSERT (_scm_is_form (form), form, SCM_ARG1, "set-form-sub!");
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG2, "set-form-sub!");
 
   WINDOW *c_win = _scm_to_window (win);
 
-  int ret = set_form_sub (scm_foreign_object_ref (form, 0), c_win);
+  int ret = set_form_sub (_scm_to_form (form), c_win);
 
   if (ret == E_BAD_ARGUMENT)
     scm_out_of_range ("set-form-sub!", win);
@@ -810,13 +809,12 @@ gucu_set_form_sub_x (SCM form, SCM win)
 SCM
 gucu_set_form_win_x (SCM form, SCM win)
 {
-  scm_assert_foreign_object_type (form_fo_type, form);
-
+  SCM_ASSERT (_scm_is_form (form), form, SCM_ARG1, "set-form-win!");
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG2, "set-form-win!");
 
   WINDOW *c_win = _scm_to_window (win);
 
-  int ret = set_form_win (scm_foreign_object_ref (form, 0), c_win);
+  int ret = set_form_win (_scm_to_form (form), c_win);
 
   if (ret == E_BAD_ARGUMENT)
     scm_out_of_range ("set-form-win!", win);
