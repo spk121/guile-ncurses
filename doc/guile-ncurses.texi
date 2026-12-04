@@ -7854,9 +7854,12 @@ This explicitly frees @var{form}, instead of waiting for the garbage
 collector to take care of it.  A posted form is unposted first.  Its
 fields are disconnected from it, but they are not freed.  Afterwards,
 @var{form} is no longer a form: @code{form?} returns @code{#f} for it,
-and the procedures that take a form throw a @code{wrong-type-arg}
-error for it.  @code{free-form} throws a @code{wrong-type-arg} error
-if @var{form} is not a form.
+and most procedures that take a form throw a @code{wrong-type-arg}
+error for it.  The exceptions are @code{form-fields}, which returns
+an empty list, @code{form-win} and @code{form-sub}, which return
+@code{#f}, and @code{free-form} itself, which does nothing.
+Otherwise, @code{free-form} throws a @code{wrong-type-arg} error if
+@var{form} is not a form.
 @end deffn
 
 @node Form pagination functions, Setting and getting form options, Creating forms, The curses form library
