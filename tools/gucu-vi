@@ -65,14 +65,20 @@ GUILE_AUTO_COMPILE=0 exec guile -s "$0" "$@"
 (define (char-display-width ch)
   (if (char=? ch #\tab) tab-width 1))
 
-(define (expand-tabs line)
-  "Return LINE with each tab replaced by TAB-WIDTH spaces."
-  (string-concatenate
-   (map (lambda (ch)
-          (if (char=? ch #\tab)
-              (make-string tab-width #\space)
-              (string ch)))
-        (string->list line))))
+(define (visible-text line cols)
+  "Return the part of LINE shown in COLS columns, with each tab
+replaced by TAB-WIDTH spaces.  Only that part of LINE is examined."
+  (let ((len (string-length line)))
+    (call-with-output-string
+      (lambda (port)
+        (let loop ((i 0) (x 0))
+          (when (and (< i len) (< x cols))
+            (let ((ch (string-ref line i)))
+              (if (char=? ch #\tab)
+                  (display (make-string (min tab-width (- cols x)) #\space)
+                           port)
+                  (write-char ch port))
+              (loop (+ i 1) (+ x (char-display-width ch))))))))))
 
 (define (display-column line col)
   "Return the screen column at which the character at index COL of
@@ -302,11 +308,7 @@ nothing on an empty line, and never join lines."
       (let ((buf-y (+ (state-top state) screen-y)))
         (move win screen-y 0)
         (if (< buf-y (line-count state))
-            (let* ((line (expand-tabs (line-at state buf-y)))
-                   (shown (if (> (string-length line) cols)
-                              (substring line 0 cols)
-                              line)))
-              (addstr win shown))
+            (addstr win (visible-text (line-at state buf-y) cols))
             (addstr win "~"))))
 
     ;; Status line
