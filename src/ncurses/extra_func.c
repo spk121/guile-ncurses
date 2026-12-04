@@ -37,6 +37,19 @@
 #include "type.h"
 
 #ifdef ENABLE_TERMIOS
+/* Clear the flags that make a terminal do input and output
+   processing, and set 8-bit characters, as cfmakeraw does.  */
+static void
+set_raw_flags (struct termios *t)
+{
+  t->c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP
+                  | INLCR | IGNCR | ICRNL | IXON);
+  t->c_oflag &= ~OPOST;
+  t->c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
+  t->c_cflag &= ~(CSIZE | PARENB);
+  t->c_cflag |= CS8;
+}
+
 SCM
 gucu_cfgetispeed (SCM s_termios)
 {
@@ -70,7 +83,14 @@ gucu_cfmakeraw_x (SCM s_termios)
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1, "cfmakeraw!");
   c_termios = _scm_to_termios (s_termios);
+#ifdef HAVE_CFMAKERAW
   cfmakeraw (c_termios);
+#else
+  /* cfmakeraw is not in POSIX.  Do what it does on GNU systems.  */
+  set_raw_flags (c_termios);
+  c_termios->c_cc[VMIN] = 1;
+  c_termios->c_cc[VTIME] = 0;
+#endif
   return SCM_UNSPECIFIED;
 }
 
@@ -177,12 +197,7 @@ gucu_ptsmakeraw (SCM s_fd_or_port)
   ret = tcgetattr (c_fd, &terminal_attributes);
   if (ret == -1)
     scm_syserror ("ptsmakeraw");
-  terminal_attributes.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP
-                                   | INLCR | IGNCR | ICRNL | IXON);
-  terminal_attributes.c_oflag &= ~OPOST;
-  terminal_attributes.c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
-  terminal_attributes.c_cflag &= ~(CSIZE | PARENB);
-  terminal_attributes.c_cflag |= CS8;
+  set_raw_flags (&terminal_attributes);
   ret = tcsetattr (c_fd, TCSANOW, &terminal_attributes);
   if (ret == -1)
     scm_syserror ("ptsmakeraw");
