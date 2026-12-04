@@ -1,11 +1,11 @@
 #!/bin/sh
-GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
+GUILE_AUTO_COMPILE=0 exec guile -e main -s "$0" "$@"
 !#
 ;; -*- Mode: scheme; indent-tabs-mode: nil -*-
 
 ;; posix-explorer
 
-;; Copyright 2014, 2016 Free Software Foundation, Inc.
+;; Copyright 2014, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
@@ -28,6 +28,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
 ;;; may as well make a useful program for my demo.
 
 (use-modules 
+ (ice-9 format)
  (ice-9 getopt-long)
  ;; (ice-9 i18n)
  (ncurses curses)
@@ -132,7 +133,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
          (now-cpu (times)))
     (list
      (list "Current Time in Epoch" (number->string curtime))
-     (list "Seconds in Epoch" (format #f "~S.~S" timeofday-sec timeofday-usec))
+     (list "Seconds in Epoch" (format #f "~d.~6,'0d" timeofday-sec timeofday-usec))
      (list "Local Time" (strftime "%c" now-local))
      (list "Local Day of Year" (number->string (tm:yday now-local)))
      (list "Daylight Savings" (cond ((= 0 (tm:isdst now-local)) "no")
@@ -162,7 +163,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
           (gid-gr (getgr gid))
           (egid-gr (getgr egid)))
       (list
-       (list "Login Name" login)
+       (list "Login Name" (or login "(none)"))
        (list "User Name" (passwd:name uid-pw))
        (list "User Password" (passwd:passwd uid-pw))
        (list "User ID" (number->string (passwd:uid uid-pw)))
@@ -173,13 +174,13 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
        (list "Group Name" (group:name gid-gr))
        (list "Group Password" (group:passwd gid-gr))
        (list "Group ID" (number->string (group:gid gid-gr)))
-       (list "Effective User Name" (passwd:name uid-pw))
-       (list "Effective User Password" (passwd:passwd uid-pw))
-       (list "Effective User ID" (number->string (passwd:uid uid-pw)))
-       (list "Effective User Group ID" (number->string (passwd:gid uid-pw)))
-       (list "Effective User Full Name" (passwd:gecos uid-pw))
-       (list "Effective User Shell" (passwd:shell uid-pw))
-       (list "Effective User Home" (passwd:dir uid-pw))
+       (list "Effective User Name" (passwd:name euid-pw))
+       (list "Effective User Password" (passwd:passwd euid-pw))
+       (list "Effective User ID" (number->string (passwd:uid euid-pw)))
+       (list "Effective User Group ID" (number->string (passwd:gid euid-pw)))
+       (list "Effective User Full Name" (passwd:gecos euid-pw))
+       (list "Effective User Shell" (passwd:shell euid-pw))
+       (list "Effective User Home" (passwd:dir euid-pw))
        (list "Effective Group Name" (group:name egid-gr))
        (list "Effective Group Password" (group:passwd egid-gr))
        (list "Effective Group ID" (number->string (group:gid egid-gr)))))))
@@ -372,4 +373,3 @@ box."
             (do-main-menu mainwin)
             (mainwin-finalize mainwin))))))
 
-(main (command-line))

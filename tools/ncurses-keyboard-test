@@ -1,10 +1,10 @@
 #!/bin/sh
-GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
+GUILE_AUTO_COMPILE=0 exec guile -e main -s "$0" "$@"
 !#
 ;;; ncurses-keyboard-test -- examine the raw keycodes returned when keys
 ;;; are pressed
 
-;; Copyright 2009, 2010 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
@@ -42,27 +42,29 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
             (display
              (string-append
               "ncurses-keyboard-test (guile-ncurses) 0.8\n"
-              "Copyright (C) 2010 Free Software Foundation\n"
-              "Copyright (C) 2009 Michael Gran\n"
-              "License X11:\n"
+              "Copyright (C) 2009, 2010, 2026 Free Software Foundation, Inc.\n"
+              "License LGPLv3+: GNU LGPL version 3 or later <http://www.gnu.org/licenses/lgpl.html>\n"
               "This is free software: you are free to change and redistribute it.\n"
               "There is NO WARRANTY, to the extent permitted by law.\n")))
         (if help-wanted
             (display
              (string-append
-              "gucu-keyboard-test \n"
+              "Usage: ncurses-keyboard-test [OPTION]\n"
               "\n"
-              "This interactive program help a developer find the terminal keycodes\n"
+              "This interactive program helps a developer find the terminal keycodes\n"
               "for the terminal on which it is run. For each key pressed, it will report\n"
               "the associated keycode for that key.  If no associated keycode can be\n"
               "found, a keypress may send three or four character sequence, starting with\n"
               "\"ESC\".\n"
               "\n"
               "When you see an ESC character sequence instead of a keycode, it is because\n"
-              "you have the wrong TERM environment variable set, or, the termattr\n"
+              "you have the wrong TERM environment variable set, or, the terminfo\n"
               "database is out of date.\n"
               "\n"
-              "Report bugs to <spk121@yahoo.com>\n")))))
+              "  -h, --help     display this help and exit\n"
+              "  -v, --version  output version information and exit\n"
+              "\n"
+              "Report bugs to <bug-guile-ncurses@gnu.org>\n")))))
      (else
       (go)))))
 
@@ -87,26 +89,26 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
 	     (if c
 		 (addstr stdscr (format #f "~S ~S~%" c (keyname c)))
 		 (addstr stdscr (format #f "(invalid char for this locale)~%")))
-             (if (eqv? c 3)
+             (if (eqv? c #\x03)
                  (break))
-             (if (eqv? c 9)
+             (if (eqv? c #\tab)
                  (begin
                    (set! keyflag (not keyflag))
                    (keypad! stdscr keyflag)))
-             (if (eqv? c KEY_MOUSE)
-                 (let* ((m (getmouse))
-                        (mflag (fifth m)))
+             (let ((m (and (eqv? c KEY_MOUSE) (getmouse))))
+               (when m
+                 (let ((mflag (fifth m)))
                    (addstr stdscr (format #f "x=~a y=~a flag=~x~%"
                                           (second m)
                                           (third m)
                                           mflag))
-                   (cond
-                    ((logtest BUTTON_SHIFT mflag)
+                   (when (logtest BUTTON_SHIFT mflag)
                      (addstr stdscr "shift "))
-                    ((logtest BUTTON_CTRL mflag)
+                   (when (logtest BUTTON_CTRL mflag)
                      (addstr stdscr "ctrl "))
-                    ((logtest BUTTON_ALT mflag)
+                   (when (logtest BUTTON_ALT mflag)
                      (addstr stdscr "alt "))
+                   (cond
                     ((logtest BUTTON1_PRESSED mflag)
                      (addstr stdscr "button 1 pressed\n"))
                     ((logtest BUTTON1_RELEASED mflag)
@@ -157,6 +159,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
                      (addstr stdscr "button 5 double clicked\n"))
                     ((and (defined? 'BUTTON5_PRESSED) (logtest BUTTON5_TRIPLE_CLICKED mflag))
                      (addstr stdscr "button 5 triple clicked\n"))
-		   )))
+                    (else
+                     (addstr stdscr "\n"))))))
              (refresh stdscr)))
     (endwin)))

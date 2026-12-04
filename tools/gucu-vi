@@ -1,4 +1,5 @@
-#!/usr/bin/guile
+#!/bin/sh
+GUILE_AUTO_COMPILE=0 exec guile -s "$0" "$@"
 !#
 
 ;; Copyright 2009, 2010, 2026 Free Software Foundation, Inc.
@@ -31,7 +32,8 @@
 ;; ------------------------------------------------------------------
 
 (define-record-type <editor-state>
-  (make-state lines filename modified? mode cmdline message row col top pending)
+  (make-state lines filename modified? mode cmdline message row col top pending
+              empty-file?)
   editor-state?
   (lines     state-lines     set-state-lines!)
   (filename  state-filename  set-state-filename!)
@@ -42,10 +44,13 @@
   (row       state-row       set-state-row!)
   (col       state-col       set-state-col!)
   (top       state-top       set-state-top!)
-  (pending   state-pending   set-state-pending!))
+  (pending   state-pending   set-state-pending!)
+  ;; True when the buffer stands for a file with no lines, as opposed
+  ;; to a file with one empty line.  Both are shown as one empty line.
+  (empty-file? state-empty-file? set-state-empty-file!))
 
 (define (make-initial-state)
-  (make-state '("") #f #f 'normal "" "" 0 0 0 #f))
+  (make-state '("") #f #f 'normal "" "" 0 0 0 #f #t))
 
 ;; ------------------------------------------------------------------
 ;; Utility functions
@@ -53,6 +58,42 @@
 
 (define (clamp n lo hi)
   (max lo (min hi n)))
+
+;; A tab is shown as this many spaces.
+(define tab-width 4)
+
+(define (char-display-width ch)
+  (if (char=? ch #\tab) tab-width 1))
+
+(define (visible-text line cols)
+  "Return the part of LINE shown in COLS columns, with each tab
+replaced by TAB-WIDTH spaces.  Only that part of LINE is examined."
+  (let ((len (string-length line)))
+    (call-with-output-string
+      (lambda (port)
+        (let loop ((i 0) (x 0))
+          (when (and (< i len) (< x cols))
+            (let ((ch (string-ref line i)))
+              (if (char=? ch #\tab)
+                  (display (make-string (min tab-width (- cols x)) #\space)
+                           port)
+                  (write-char ch port))
+              (loop (+ i 1) (+ x (char-display-width ch))))))))))
+
+(define (display-column line col)
+  "Return the screen column at which the character at index COL of
+LINE is shown."
+  (let loop ((i 0) (x 0))
+    (if (or (>= i col) (>= i (string-length line)))
+        x
+        (loop (+ i 1) (+ x (char-display-width (string-ref line i)))))))
+
+(define (insertable-char? ch)
+  "Return true if CH may be inserted into the text: any character but
+the C0 and C1 control characters, except tab."
+  (let ((n (char->integer ch)))
+    (or (char=? ch #\tab)
+        (not (or (< n #x20) (<= #x80 n #x9f))))))
 
 (define (trim s)
   (string-trim-both s))
@@ -85,9 +126,14 @@
 (define (normalize-cursor! state)
   (let ((rows (line-count state)))
     (set-state-row! state (clamp (state-row state) 0 (- rows 1)))
-    (set-state-col! state (clamp (state-col state)
-                                 0
-                                 (string-length (line-at state (state-row state)))))))
+    ;; In insert mode, the cursor may be just past the end of the line.
+    ;; Otherwise, it must be on a character.
+    (let ((len (string-length (line-at state (state-row state)))))
+      (set-state-col! state (clamp (state-col state)
+                                   0
+                                   (if (eq? (state-mode state) 'insert)
+                                       len
+                                       (max 0 (- len 1))))))))
 
 (define (ensure-visible! state text-rows)
   (let ((r (state-row state))
@@ -109,13 +155,18 @@
       (call-with-input-file filename
         (lambda (p)
           (let loop ((acc '()))
-            (let ((line (read-line p 'concat)))
+            (let ((line (read-line p)))
               (if (eof-object? line)
                   (set-state-lines! state (reverse acc))
-                  (loop (cons line acc))))))))
+                  (loop (cons line acc)))))))
+      (set-state-message! state (string-append "Loaded " filename)))
     (lambda args
-      (set-state-lines! state '(""))
-      (set-state-message! state "[New File]")))
+      (set-state-lines! state '())
+      (set-state-message! state
+                          (if (file-exists? filename)
+                              (string-append "Can't read " filename)
+                              (string-append filename " [New File]")))))
+  (set-state-empty-file! state (null? (state-lines state)))
   (when (null? (state-lines state))
     (set-state-lines! state '("")))
   (set-state-row! state 0)
@@ -124,19 +175,36 @@
   (set-state-modified! state #f))
 
 (define (save-file! state filename)
-  (call-with-output-file filename
-    (lambda (p)
-      (let loop ((lines (state-lines state)))
-        (cond
-         ((null? lines) #t)
-         ((null? (cdr lines))
-          (display (car lines) p))
-         (else
-          (display (car lines) p)
-          (newline p)
-          (loop (cdr lines)))))))
-  (set-state-modified! state #f)
-  (set-state-message! state (string-append "Wrote " filename)))
+  "Write the buffer to FILENAME, ending each line with a newline.  A
+buffer that stands for a file with no lines, and has not been changed,
+is written as an empty file.  Return #t if it was written; otherwise,
+show the error and return #f."
+  (catch #t
+    (lambda ()
+      (let ((no-lines? (and (state-empty-file? state)
+                            (not (state-modified? state))
+                            (equal? (state-lines state) '("")))))
+        (call-with-output-file filename
+          (lambda (p)
+            (unless no-lines?
+              (for-each (lambda (line)
+                          (display line p)
+                          (newline p))
+                        (state-lines state)))))
+        (set-state-empty-file! state no-lines?))
+      (set-state-modified! state #f)
+      (set-state-message! state (string-append "Wrote " filename))
+      #t)
+    (lambda (key . args)
+      (set-state-message! state
+                          (string-append "Can't write " filename ": "
+                                         (if (and (= (length args) 4)
+                                                  (string? (cadr args))
+                                                  (list? (caddr args)))
+                                             (apply format #f (cadr args)
+                                                    (caddr args))
+                                             (symbol->string key))))
+      #f)))
 
 ;; ------------------------------------------------------------------
 ;; Buffer operations
@@ -187,20 +255,16 @@
         (set-state-modified! state #t))))))
 
 (define (delete-forward! state)
+  "Delete the character under the cursor, as x does.  Like vi, do
+nothing on an empty line, and never join lines."
   (let* ((r (state-row state))
          (line (line-at state r))
          (n (string-length line))
          (c (state-col state)))
-    (cond
-     ((< c n)
+    (when (< c n)
       (set-line! state r (string-append (substring line 0 c)
                                         (substring line (+ c 1))))
-      (set-state-modified! state #t))
-     ((< r (- (line-count state) 1))
-      (let ((next (line-at state (+ r 1))))
-        (set-line! state r (string-append line next))
-        (delete-line! state (+ r 1))
-        (set-state-modified! state #t))))))
+      (set-state-modified! state #t))))
 
 (define (open-below! state)
   (insert-line! state (+ (state-row state) 1) "")
@@ -244,11 +308,7 @@
       (let ((buf-y (+ (state-top state) screen-y)))
         (move win screen-y 0)
         (if (< buf-y (line-count state))
-            (let* ((line (line-at state buf-y))
-                   (shown (if (> (string-length line) cols)
-                              (substring line 0 cols)
-                              line)))
-              (addstr win shown))
+            (addstr win (visible-text (line-at state buf-y) cols))
             (addstr win "~"))))
 
     ;; Status line
@@ -257,7 +317,7 @@
            (mode-str (if (eq? (state-mode state) 'insert) "INSERT" "NORMAL"))
            (status-left (format #f "-- ~a -- ~a~a" mode-str name flag))
            (status-right (format #f "  ~a,~a" (+ (state-row state) 1) (+ (state-col state) 1)))
-           (max-left (- cols (string-length status-right)))
+           (max-left (max 0 (- cols (string-length status-right))))
            (left (if (> (string-length status-left) max-left)
                      (substring status-left 0 max-left)
                      status-left))
@@ -275,8 +335,17 @@
                       (substring (state-message state) 0 cols)
                       (state-message state))))
 
-    ;; Cursor position
-    (move win (- (state-row state) (state-top state)) (state-col state))
+    ;; Cursor position: after the command being typed, in command
+    ;; mode; otherwise, at the cursor, or at the last column if the
+    ;; cursor is past the part of a long line that is shown.
+    (if (eq? (state-mode state) 'command)
+        (move win (- rows 2) (min (- cols 1)
+                                  (+ 1 (string-length (state-cmdline state)))))
+        (move win
+              (- (state-row state) (state-top state))
+              (min (- cols 1)
+                   (display-column (line-at state (state-row state))
+                                   (state-col state)))))
     (refresh win)))
 
 ;; ------------------------------------------------------------------
@@ -299,8 +368,7 @@
 
      ((member cmd '("wq" "x"))
       (if (state-filename state)
-          (begin
-            (save-file! state (state-filename state))
+          (when (save-file! state (state-filename state))
             (set-state-mode! state 'quit))
           (set-state-message! state "No file name")))
 
@@ -313,9 +381,8 @@
       (let ((fn (trim (substring cmd 2))))
         (if (string-null? fn)
             (set-state-message! state "No file name")
-            (begin
-              (set-state-filename! state fn)
-              (save-file! state fn)))))
+            (when (save-file! state fn)
+              (set-state-filename! state fn)))))
 
      ((string-prefix? "e " cmd)
       (let ((fn (trim (substring cmd 2))))
@@ -323,17 +390,13 @@
             (set-state-message! state "No write since last change")
             (if (string-null? fn)
                 (set-state-message! state "No file name")
-                (begin
-                  (load-file! state fn)
-                  (set-state-message! state (string-append "Loaded " fn)))))))
+                (load-file! state fn)))))
 
      ((string-prefix? "e! " cmd)
       (let ((fn (trim (substring cmd 3))))
         (if (string-null? fn)
             (set-state-message! state "No file name")
-            (begin
-              (load-file! state fn)
-              (set-state-message! state (string-append "Loaded " fn))))))
+            (load-file! state fn))))
 
      (else
       (set-state-message! state (string-append "Unknown command: " cmd)))))
@@ -355,7 +418,8 @@
 
      ((and (eqv? p #\g) (eqv? k #\g))
       (goto-top! state)
-      (set-state-pending! state #f))
+      (set-state-pending! state #f)
+      (set-state-message! state ""))
 
      ;; Any other key after a pending prefix: cancel it
      (p
@@ -380,6 +444,14 @@
      ((eqv? k #\G) (goto-bottom! state))
 
      ((eqv? k #\i) (set-state-mode! state 'insert))
+     ;; As in vi, 'a' inserts after the cursor and 'A' at the end of
+     ;; the line; both insert at the start of an empty line.
+     ((eqv? k #\a)
+      (set-state-mode! state 'insert)
+      (set-state-col! state (+ (state-col state) 1)))
+     ((eqv? k #\A)
+      (set-state-mode! state 'insert)
+      (set-state-col! state (string-length (line-at state (state-row state)))))
      ((eqv? k #\o) (open-below! state))
      ((eqv? k #\x) (delete-forward! state))
      ((equal? k KEY_DC) (delete-forward! state))
@@ -398,7 +470,7 @@
     (set-state-mode! state 'normal)
     (set-state-col! state (max 0 (- (state-col state) 1))))
 
-   ((or (eqv? k #\bs) (equal? k KEY_BACKSPACE) (equal? k 127))
+   ((or (eqv? k #\bs) (eqv? k #\del) (equal? k KEY_BACKSPACE))
     (delete-backward! state))
 
    ((or (eqv? k #\nl) (eqv? k #\cr) (equal? k KEY_ENTER))
@@ -409,7 +481,7 @@
    ((equal? k KEY_UP)    (set-state-row! state (max 0 (- (state-row state) 1))))
    ((equal? k KEY_DOWN)  (set-state-row! state (+ (state-row state) 1)))
 
-   ((char? k)
+   ((and (char? k) (insertable-char? k))
     (insert-char! state k))
 
    (else #t))
@@ -422,7 +494,7 @@
     (set-state-message! state "")
     (set-state-mode! state 'normal))
 
-   ((or (eqv? k #\bs) (equal? k KEY_BACKSPACE) (equal? k 127))
+   ((or (eqv? k #\bs) (eqv? k #\del) (equal? k KEY_BACKSPACE))
     (when (> (string-length (state-cmdline state)) 0)
       (set-state-cmdline! state (substring (state-cmdline state)
                                            0
@@ -459,7 +531,7 @@
 
 (define (usage prog)
   (format #t "usage: ~a [file]\n" prog)
-  (format #t "Toy vi keys: i o h j k l x dd gg G :w :q :wq :e file\n"))
+  (format #t "Toy vi keys: i a A o h j k l x dd gg G :w :q :wq :e file\n"))
 
 (define (vi-main args)
   (let* ((argv (cdr args))
@@ -479,7 +551,8 @@
           (cbreak!)
           (noecho!)
           (keypad! mainwin #t)
-          (set-state-message! state "Type :w to save, :q to quit"))
+          (when (string-null? (state-message state))
+            (set-state-message! state "Type :w to save, :q to quit")))
         (lambda ()
           (event-loop mainwin state))
         (lambda ()
