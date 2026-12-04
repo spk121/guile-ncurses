@@ -353,31 +353,21 @@ gc_free_form (SCM x)
 
   if (form != NULL)
     {
+      /* The field array is the one allocated in gucu_new_form or
+         gucu_set_form_fields_x.  free_form disconnects the fields
+         from the form but frees neither the fields nor the array, so
+         hold on to it here.  */
       int len = field_count (form);
-      FIELD **pfield_store = NULL;
+      FIELD **pfields = form_fields (form);
 
-      if (len > 0)
-        {
-          FIELD **pfields = form_fields (form);
-          if (pfields != NULL)
-            {
-              pfield_store = scm_malloc (sizeof (FIELD *) * len);
-              for (int i = 0; i < len; i++)
-                pfield_store[i] = pfields[i];
-            }
-          else
-            {
-              len = 0;
-            }
-        }
+      if (len < 0 || pfields == NULL)
+        len = 0;
 
       int free_attempts = 0;
     freeform:
       retval = free_form (form);
       if (retval == E_BAD_ARGUMENT)
         {
-          if (pfield_store != NULL)
-            free (pfield_store);
           scm_error_scm (scm_from_locale_symbol ("ncurses"),
                          scm_from_locale_string
                          ("garbage collection of form"),
@@ -393,8 +383,6 @@ gc_free_form (SCM x)
               goto freeform;
             }
 
-          if (pfield_store != NULL)
-            free (pfield_store);
           scm_error_scm (scm_from_locale_symbol ("ncurses"),
                          scm_from_locale_string
                          ("garbage collection of form"),
@@ -407,10 +395,9 @@ gc_free_form (SCM x)
       /* Decrease the refcount and maybe free the fields.  */
       for (int i = 0; i < len; i++)
         {
-          field_release_and_maybe_free (pfield_store[i]);
+          field_release_and_maybe_free (pfields[i]);
         }
-      if (pfield_store != NULL)
-        free (pfield_store);
+      free (pfields);
 
       /* Release the hold on any windows.  */
       scm_foreign_object_set_x (x, 1, SCM_UNPACK_POINTER (SCM_BOOL_F));

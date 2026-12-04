@@ -354,26 +354,14 @@ gc_free_menu (SCM x)
   MENU *menu = (MENU *) scm_foreign_object_ref (x, 0);
   if (menu != NULL)
     {
-      // First, we need make our own store of the ITEM *.  If free_menu
-      // succeeds, the list of ITEM * provided by menu_items will no
-      // longer be valid.
+      // The item array is the one allocated in gucu_new_menu.
+      // free_menu disconnects the items from the menu but frees
+      // neither the items nor the array, so hold on to it here.
       int len = item_count (menu);
-      ITEM **pitem_store = NULL;
+      ITEM **pitems = menu_items (menu);
 
-      if (len > 0)
-        {
-          ITEM **pitem = menu_items (menu);
-          if (pitem != NULL)
-            {
-              pitem_store = scm_malloc (sizeof (ITEM *) * len);
-              for (i = 0; i < len; i++)
-                pitem_store[i] = pitem[i];
-            }
-          else
-            {
-              len = 0;
-            }
-        }
+      if (len < 0 || pitems == NULL)
+        len = 0;
 
       // Next, we try to free the menu.  Note that if the menu freeing
       // is successful, ncurses will modify this menu's items to no
@@ -385,15 +373,11 @@ gc_free_menu (SCM x)
 
       if (retval == E_BAD_ARGUMENT)
         {
-          if (pitem_store != NULL)
-            free (pitem_store);
           scm_misc_error ("garbage collection of menu", "bad argument",
                           SCM_EOL);
         }
       else if (retval == E_SYSTEM_ERROR)
         {
-          if (pitem_store != NULL)
-            free (pitem_store);
           scm_misc_error ("garbage collection of menu", "system error",
                           SCM_EOL);
         }
@@ -411,8 +395,6 @@ gc_free_menu (SCM x)
             }
           else
             {
-              if (pitem_store != NULL)
-                free (pitem_store);
               scm_misc_error ("garbage collection of menu", "posted",
                               SCM_EOL);
             }
@@ -423,12 +405,11 @@ gc_free_menu (SCM x)
       // Decrease the refcount on these items, and maybe free them.
       for (i = 0; i < len; i++)
         {
-          item_release_and_maybe_free (pitem_store[i]);
+          item_release_and_maybe_free (pitems[i]);
         }
 
-      // Free our storage of the ITEM *
-      if (pitem_store != NULL)
-        free (pitem_store);
+      // Free the item array allocated in gucu_new_menu.
+      free (pitems);
 
       scm_foreign_object_set_x (x, 0, NULL);
     }
