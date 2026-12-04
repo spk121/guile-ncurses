@@ -64,6 +64,10 @@ Release 3.2
   raised an unbound variable error.
 
 - changes to the (ncurses curses) base library
+  - putwin and getwin now pass their data as bytes.  Before, putwin
+    decoded the binary data as text, so getwin could not read it back,
+    and getwin closed its port.  Use a binary port, such as a file
+    port or a bytevector port, with them.
   - instr: an N of -1, the default, returns the rest of the line; an N
     less than -1 is an error; and it returns #f instead of aborting
     when the characters cannot be read.

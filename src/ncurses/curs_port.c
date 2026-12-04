@@ -103,14 +103,23 @@ port_seek (void *cookie, off64_t * pos, int whence)
   return PORT_OK;
 }
 
+/* Closing the FILE * leaves the Guile port open: it belongs to the
+   caller.  */
 static int
 port_close (void *cookie)
 {
-  SCM port = PTR2SCM (cookie);
-
-  scm_close_port (port);
+  (void) cookie;
 
   return PORT_OK;
+}
+
+#else
+
+/* Close the temporary file FP.  */
+static void
+close_file (void *fp)
+{
+  fclose ((FILE *) fp);
 }
 
 #endif
@@ -192,15 +201,17 @@ gucu_newterm (SCM type, SCM outp, SCM inp)
 }
 
 
-/* Create a window based on data saved by putwin */
+/* Create a window from the data that putwin wrote to PORT.  The data
+   is binary, so PORT should be a binary port, such as a file port or
+   a bytevector port.  */
 SCM
 gucu_getwin (SCM port)
 {
   FILE *fp;
   WINDOW *c_win;
 #ifndef GUCU_USE_COOKIE
-  SCM s_c;
-  unsigned char c;
+  char buf[BUFSIZ];
+  size_t n;
 #endif
 
   SCM_ASSERT (scm_is_true (scm_input_port_p (port)), port, SCM_ARG1,
@@ -216,27 +227,25 @@ gucu_getwin (SCM port)
 
   fclose (fp);
 #else
-  /* Read all of the data in the port and cache it as a temp file */
+  /* Copy all of the data in the port to a temporary file, for getwin
+     to read.  */
+  scm_dynwind_begin (0);
+
   fp = tmpfile ();
-  while (TRUE)
-    {
-      s_c = scm_read_char (port);
+  if (fp == NULL)
+    scm_syserror ("getwin");
+  scm_dynwind_unwind_handler (close_file, fp, SCM_F_WIND_EXPLICITLY);
 
-      if (scm_is_true (scm_eof_object_p (s_c)))
-        break;
-
-      c = scm_to_uint8 (scm_char_to_integer (s_c));
-
-      if (fwrite (&c, sizeof (char), 1, fp) != 1)
-        {
-          scm_syserror ("getwin");
-        }
-    }
+  while ((n = scm_c_read (port, buf, sizeof buf)) > 0)
+    if (fwrite (buf, 1, n, fp) != n)
+      scm_syserror ("getwin");
+  if (fflush (fp) == EOF)
+    scm_syserror ("getwin");
   rewind (fp);
 
-  /* Create a window fromt the contents of the port */
   c_win = getwin (fp);
-  fclose (fp);
+
+  scm_dynwind_end ();
 #endif
 
   if (c_win == NULL)
@@ -246,13 +255,19 @@ gucu_getwin (SCM port)
 }
 
 
-/* Writes all of the data associated with a window to a given port */
+/* Write all of the data of window WIN to PORT.  The data is binary,
+   so PORT should be a binary port, such as a file port or a
+   bytevector port.  */
 SCM
 gucu_putwin (SCM win, SCM port)
 {
   WINDOW *c_win;
   FILE *fp;
   int ret;
+#ifndef GUCU_USE_COOKIE
+  char buf[BUFSIZ];
+  size_t n;
+#endif
 
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG1, "putwin");
   SCM_ASSERT (scm_is_true (scm_output_port_p (port)), port, SCM_ARG2,
@@ -261,56 +276,37 @@ gucu_putwin (SCM win, SCM port)
   c_win = _scm_to_window (win);
 
 #ifdef GUCU_USE_COOKIE
-  {
-    SCM out_string_port;
-    size_t i;
+  /* The bytes go straight to PORT, through port_write.  */
+  fp = fopencookie (SCM2PTR (port), "wb", port_funcs);
 
-    /* Create an output port that is based on our custom FILE *
-       port type. We have to create a new port here, instead of just
-       writing to the port parameter received by the function, because
-       closing this opencookie port destroys it. */
-    out_string_port = scm_open_output_string ();
+  if (fp == NULL)
+    return SCM_BOOL_F;
 
-    fp = fopencookie (SCM2PTR (out_string_port), "wb", port_funcs);
+  ret = putwin (c_win, fp);
 
-    if (fp == NULL)
-      return SCM_BOOL_F;
-
-    ret = putwin (c_win, fp);
-
-    if (ret == ERR)
-      return SCM_BOOL_F;
-
-    /* Push any remaining unbuffered contents from the FILE * into the
-       Guile string port before closing the FILE *. */
-    fflush (fp);
-
-    /* Get the output */
-    SCM out_string = scm_get_output_string (out_string_port);
-
-    /* Shutdown the FILE * stream. */
-    fclose (fp);
-
-    for (i = 0; i < scm_c_string_length (out_string); i++)
-      {
-        SCM c = scm_c_string_ref (out_string, i);
-        scm_write_char (c, port);
-      }
-
-  }
+  if (fclose (fp) == EOF)
+    ret = ERR;
 #else
+  /* putwin writes to a temporary file, which is then copied to
+     PORT.  */
+  scm_dynwind_begin (0);
+
   fp = tmpfile ();
+  if (fp == NULL)
+    scm_syserror ("putwin");
+  scm_dynwind_unwind_handler (close_file, fp, SCM_F_WIND_EXPLICITLY);
+
   ret = putwin (c_win, fp);
   if (ret == OK)
     {
-      char c;
       rewind (fp);
-      while (fread (&c, sizeof (char), 1, fp) == 1)
-        {
-          scm_write_char (SCM_MAKE_CHAR (c), port);
-        }
+      while ((n = fread (buf, 1, sizeof buf, fp)) > 0)
+        scm_c_write (port, buf, n);
+      if (ferror (fp))
+        ret = ERR;
     }
-  fclose (fp);
+
+  scm_dynwind_end ();
 #endif
 
   if (ret == ERR)

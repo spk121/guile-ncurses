@@ -1,4 +1,4 @@
-;; Copyright 2016 Free Software Foundation, Inc.
+;; Copyright 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -16,7 +16,9 @@
 ;; License along with Guile-Ncurses.  If not, see
 ;; <http://www.gnu.org/licenses/>.
 (use-modules (test automake-test-lib)
-             (ncurses curses))
+             (ncurses curses)
+             (rnrs bytevectors)
+             (rnrs io ports))
 
 (automake-test
  (let* ((mainwin (initscr))
@@ -24,14 +26,11 @@
 	(windata #f))
    (addstr win "zzz" #:y 0 #:x 0)
    (refresh win)
-   (set! windata (call-with-output-string
+   (set! windata (call-with-bytevector-output-port
 		  (lambda (port)
 		    (putwin win port))))
    (endwin)
    (newline)
    (format #t "~s~%" windata)
-   (if (and (string? windata) (not (string-null? windata)))
-       #t
-       ;; But since the return val to putwin is broken is some 6.0 curses
-       ;; we won't fail on this, for now.
-       'skipped)))
+   (and (bytevector? windata)
+        (positive? (bytevector-length windata)))))

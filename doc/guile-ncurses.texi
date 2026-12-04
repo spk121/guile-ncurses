@@ -6163,10 +6163,13 @@ from the operating system.
 @findex getwin
 
 The @code{putwin} routine writes all data associated with window
-@var{win} into an output port, such as a file or string port.  This
-information can be later retrieved using the @code{getwin} function.
+@var{win} into an output port.  This information can be later
+retrieved using the @code{getwin} function.
 
-The storage format is binary and is not described.
+The storage format is binary and is not described.  Use a binary
+port, such as a file port or a bytevector port: a string port cannot
+hold the data.  It returns @code{#t} on success and @code{#f} on
+failure.
 
 @end deffn
 
@@ -6176,9 +6179,11 @@ The storage format is binary and is not described.
 @findex putwin
 
 The @code{getwin} routine reads window related data from an input
-port.  The input port should be backed by a file or string created by
-@code{putwin}. The routine then creates and initializes a new window
-using that data.  It returns a new @code{#<window>}
+port.  The input port should be a binary port, such as a file port or
+a bytevector port, holding data written by @code{putwin}.  The
+routine then creates and initializes a new window using that data.
+It returns a new @code{#<window>}, or @code{#f} if the data cannot be
+read.  It does not close the port.
 
 The storage format is binary and is not described.
 
