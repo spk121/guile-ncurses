@@ -801,17 +801,21 @@ _scm_is_mevent (SCM x)
 MEVENT *
 _scm_to_mevent (SCM x)
 {
+  MEVENT event;
   MEVENT *me;
 
   assert (_scm_is_mevent (x));
 
-  me = (MEVENT *) malloc (sizeof (MEVENT));
+  /* Convert the members before allocating, because a conversion can
+     throw.  */
+  event.id = scm_to_short (scm_list_ref (x, scm_from_int (0)));
+  event.x = scm_to_int (scm_list_ref (x, scm_from_int (1)));
+  event.y = scm_to_int (scm_list_ref (x, scm_from_int (2)));
+  event.z = scm_to_int (scm_list_ref (x, scm_from_int (3)));
+  event.bstate = scm_to_ulong (scm_list_ref (x, scm_from_int (4)));
 
-  me->id = scm_to_short (scm_list_ref (x, scm_from_int (0)));
-  me->x = scm_to_int (scm_list_ref (x, scm_from_int (1)));
-  me->y = scm_to_int (scm_list_ref (x, scm_from_int (2)));
-  me->z = scm_to_int (scm_list_ref (x, scm_from_int (3)));
-  me->bstate = scm_to_ulong (scm_list_ref (x, scm_from_int (4)));
+  me = (MEVENT *) scm_malloc (sizeof (MEVENT));
+  *me = event;
 
   return (me);
 }

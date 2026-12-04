@@ -512,12 +512,9 @@ gucu_new_form (SCM fields)
                     "fields may not be attached to more than one form: ~s",
                     scm_list_1 (fields));
 
-  // Step 1: allocate memory
-  len = scm_to_size_t (scm_length (fields));
-  c_fields = malloc (sizeof (FIELD *) * (len + 1));
-
-  // Step 2: initialize it with C code
-  // Step 3: Create the foreign object
+  // Step 1: Create the foreign object.  This is done before
+  // allocating the field array, so that the array isn't leaked if
+  // this throws.
   {
     void *vals[5] = { NULL, SCM_UNPACK_POINTER (SCM_BOOL_F),
       SCM_UNPACK_POINTER (SCM_BOOL_F), NULL, NULL
@@ -525,7 +522,12 @@ gucu_new_form (SCM fields)
     fobj = scm_make_foreign_object_n (form_fo_type, 5, vals);
   }
 
-  // Step 4: Finish the initialization
+  // Step 2: allocate memory.  scm_malloc throws if memory is
+  // exhausted.
+  len = scm_to_size_t (scm_length (fields));
+  c_fields = scm_malloc (sizeof (FIELD *) * (len + 1));
+
+  // Step 3: initialize it
   for (i = 0; i < len; i++)
     {
       entry = scm_list_ref (fields, scm_from_int (i));
@@ -662,7 +664,7 @@ gucu_set_form_fields_x (SCM form, SCM fields)
 
       /* Make a new fields list.  */
       len_cur = scm_to_size_t (scm_length (fields));
-      c_fields = malloc (sizeof (FIELD *) * (len_cur + 1));
+      c_fields = scm_malloc (sizeof (FIELD *) * (len_cur + 1));
       for (i = 0; i < len_cur; i++)
         {
           entry = scm_list_ref (fields, scm_from_int (i));
