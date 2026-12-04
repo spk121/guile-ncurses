@@ -243,6 +243,7 @@ NARROWTESTS = \
  curs_resizeterm_default.scm \
  curs_resizeterm_bad.scm \
  curs_resizeterm_values.scm \
+ panel_delscreen_hidden.scm \
  panel_p_del_panel.scm \
  panel_p_make_panel.scm \
  panel_p_panel.scm \

@@ -1116,23 +1116,98 @@ gucu_screen_selected (SCREEN *screen)
   scm_i_pthread_mutex_unlock (&screen_lock);
 }
 
-/* Delete the panels of SCREEN.  ncurses keeps a stack of panels for
-   each screen.  Hidden panels aren't in it, and are leaked.  */
-static void
-screen_delete_panels (SCREEN *screen)
-{
-  SCREEN *old = set_term (screen);
-  PANEL *panel;
+/* Panels.
 
-  while ((panel = panel_above (NULL)) != NULL)
+   The panels made by make-panel! are recorded with the screen of
+   their window, so that delscreen can delete them.  ncurses keeps a
+   stack of the panels of each screen, but a hidden panel is not in
+   it, so it can't be found there.  The records are only used in the
+   thread that uses curses.  */
+
+typedef struct panel_record
+{
+  PANEL *panel;
+  /* The serial number of the screen of the panel's window.  */
+  unsigned long screen;
+  struct panel_record *next;
+} panel_record;
+
+static panel_record *panel_records = NULL;
+
+static unsigned long window_screen_serial (SCM x);
+
+/* Record PANEL, which make-panel! just made for the <window> WIN.  */
+void
+gucu_panel_created (SCM win, PANEL *panel)
+{
+  panel_record *rec = scm_malloc (sizeof (*rec));
+
+  rec->panel = panel;
+  rec->screen = window_screen_serial (win);
+  rec->next = panel_records;
+  panel_records = rec;
+}
+
+/* Delete PANEL and its record.  Return the result of del_panel.  */
+int
+gucu_panel_delete (PANEL *panel)
+{
+  panel_record **pp;
+  int ret;
+
+  set_panel_userptr (panel, NULL);
+  ret = del_panel (panel);
+  if (ret == ERR)
+    return ret;
+
+  for (pp = &panel_records; *pp != NULL; pp = &(*pp)->next)
     {
-      set_panel_userptr (panel, NULL);
-      if (del_panel (panel) == ERR)
-        break;
+      if ((*pp)->panel == panel)
+        {
+          panel_record *rec = *pp;
+          *pp = rec->next;
+          free (rec);
+          break;
+        }
     }
 
-  if (old != NULL && old != screen)
-    set_term (old);
+  return ret;
+}
+
+/* Return the number of panels that have not been deleted, for
+   tests.  */
+SCM
+gucu_panel_count (void)
+{
+  panel_record *rec;
+  unsigned long n = 0;
+
+  for (rec = panel_records; rec != NULL; rec = rec->next)
+    n++;
+
+  return scm_from_ulong (n);
+}
+
+/* Delete the panels of the screen with serial number SERIAL, hidden or
+   not.  */
+static void
+screen_delete_panels (unsigned long serial)
+{
+  panel_record **pp = &panel_records;
+
+  while (*pp != NULL)
+    {
+      panel_record *rec = *pp;
+      if (rec->screen == serial)
+        {
+          set_panel_userptr (rec->panel, NULL);
+          del_panel (rec->panel);
+          *pp = rec->next;
+          free (rec);
+        }
+      else
+        pp = &rec->next;
+    }
 }
 
 /* Prepare for SCREEN to be deleted: free what is still waiting to be
@@ -1167,7 +1242,7 @@ screen_forget (SCREEN *screen)
   if (rec == NULL)
     return;
 
-  screen_delete_panels (screen);
+  screen_delete_panels (rec->serial);
   window_owners_forget_screen (rec->serial);
   free (rec);
 }
@@ -1663,10 +1738,7 @@ window_free_now (void *vwin, void *vpanel, void *vserial)
     return;
 
   if (panel != NULL)
-    {
-      set_panel_userptr (panel, NULL);
-      del_panel (panel);
-    }
+    gucu_panel_delete (panel);
 
   owner = window_owner_find (win);
   if (owner != NULL)

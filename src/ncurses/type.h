@@ -156,6 +156,9 @@ GUCU_LOCAL void gucu_init_deferred_free (void);
 GUCU_LOCAL void gucu_set_curses_thread (void);
 GUCU_LOCAL void gucu_screen_created (SCREEN *screen);
 GUCU_LOCAL void gucu_screen_selected (SCREEN *screen);
+GUCU_LOCAL void gucu_panel_created (SCM win, PANEL *panel);
+GUCU_LOCAL int gucu_panel_delete (PANEL *panel);
+GUCU_LOCAL SCM gucu_panel_count (void);
 
 GUCU_LOCAL int free_window (SCM x);
 /* The record of a window created by this library, which counts the
