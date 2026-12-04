@@ -26,12 +26,8 @@
 #include <assert.h>
 #include <libguile.h>
 #include <sys/types.h>
-#ifdef GUILE_CHARS_ARE_UCS4
 #include <uniwidth.h>
 #include <unilbrk.h>
-#else
-#include <wchar.h>
-#endif
 #ifdef ENABLE_TERMIOS
 #include <termios.h>
 #endif
@@ -566,7 +562,6 @@ gucu_unlockpt (SCM s_fd_or_port)
 SCM
 gucu_strwidth (SCM str)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
   SCM s_siz;
   size_t i, len;
   uint32_t *s;
@@ -580,24 +575,6 @@ gucu_strwidth (SCM str)
   s_siz = scm_from_int (u32_strwidth (s, "UTF-8"));
   free (s);
   return s_siz;
-#else
-#ifdef HAVE_WCWIDTH
-  size_t i, len, s, siz;
-
-  SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
-  len = scm_c_string_length (str);
-  siz = 0;
-  for (i = 0; i < len; i++)
-    {
-      s = wcwidth (btowc (SCM_CHAR (scm_c_string_ref (str, i))));
-      if (s >= 0 && s <= 2)
-        siz += s;
-    }
-  return scm_from_int (siz);
-#else
-  return scm_c_string_length (str);
-#endif
-#endif
 }
 
 SCM
@@ -688,12 +665,8 @@ gucu_extra_init_function ()
   scm_c_define_gsubr ("termios-cc-set!", 3, 0, 0, gucu_termios_cc_set_x);
 #endif /* ENABLE_TERMIOS */
 
-#if defined(GUILE_CHARS_ARE_UCS4) || defined(HAVE_WCWIDTH)
   scm_c_define_gsubr ("%strwidth", 1, 0, 0, gucu_strwidth);
-#endif
 
-#ifdef GUILE_CHARS_ARE_UCS4
   scm_c_define_gsubr ("string-split-at-line-endings", 1, 0, 0,
                       gucu_string_split_at_line_endings);
-#endif
 }

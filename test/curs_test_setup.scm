@@ -3,7 +3,7 @@
 ;;;; curs_test_setup.test -- print some diagnostic info for this
 ;;;; test
 
-;; Copyright 2009, 2010, 2016 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -39,10 +39,7 @@
    (display "isatty?:                 ") (write (isatty? (current-output-port))) (newline)
    (display "ttyname:                 ") (display (false-if-exception (ttyname (current-output-port)))) (newline)
    (display "Guile version:           ") (display (version)) (newline)
-   (if %ucs4-chars
-       (display "Guile character storage: UCS-4")
-       (display "Guile character storage: 8-bit locale chars"))
-   (newline)
+   (display "Guile character storage: UCS-4") (newline)
 
    (display "Ncurses version:         ") (display (curses-version))
    (if %wide-ncurses

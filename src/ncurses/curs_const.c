@@ -1,7 +1,7 @@
 /*
 curs_const.c
 
-Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+Copyright 2009, 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
 This file is part of GNU Guile-Ncurses.
 
@@ -664,13 +664,8 @@ gucu_init_constant ()
     scm_permanent_object (scm_c_define ("%wide-ncurses", SCM_BOOL_F));
 #endif
 
-#ifdef GUILE_CHARS_ARE_UCS4
   gucu_ucs4_chars =
     scm_permanent_object (scm_c_define ("%ucs4-chars", SCM_BOOL_T));
-#else
-  gucu_ucs4_chars =
-    scm_permanent_object (scm_c_define ("%ucs4-chars", SCM_BOOL_F));
-#endif
 
 #if defined(HAVE_IS_PAD) || ! defined(NCURSES_OPAQUE)
   gucu_broken_is_pad =

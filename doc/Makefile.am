@@ -1,6 +1,6 @@
 # Makefile.am for Guile-Ncurses doc
 
-# Copyright 2009, 2010 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -22,4 +22,3 @@ guile_ncurses_TEXINFOS = ex_attrib.scm ex_blink.scm		\
 	ex_hello_world.scm ex_hline.scm ex_init_func_usage.scm	\
 	ex_menu.scm ex_menu2.scm ex_menu3.scm ex_panel.scm	\
 	ex_window.scm ex_form.scm ex_form2.scm
-CLEANFILES = guile-ncurses.dvi
