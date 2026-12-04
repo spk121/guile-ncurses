@@ -33,21 +33,22 @@ libguile_ncurses_la_SOURCES = curs_const.c		\
 	type.c type.h                                                   \
 	unicode.c unicode.h visibility.h
 
-libguile_ncurses_la_CPPFLAGS = $(GUILE_CFLAGS)
+AM_CPPFLAGS = $(GUILE_CFLAGS)
+AM_CFLAGS =
 
 if WARN
-libguile_ncurses_la_CPPFLAGS += -Wall -Wextra -Wstrict-prototypes	\
+AM_CFLAGS += -Wall -Wextra -Wstrict-prototypes	\
 -Wmissing-prototypes -Wpointer-arith -Wreturn-type -Wcast-qual		\
 -Wswitch -Wshadow -Wcast-align -Wwrite-strings -Wchar-subscripts	\
 -Winline -Wnested-externs -Wredundant-decls -Wunused -Wformat=2
 endif
 
 if WIDE
-libguile_ncurses_la_CPPFLAGS += -D_XOPEN_SOURCE_EXTENDED
+AM_CPPFLAGS += -D_XOPEN_SOURCE_EXTENDED
 endif
 
 if BUILDING_DLL
-libguile_ncurses_la_CPPFLAGS += -DGUCU_DLL -DGUCU_DLL_EXPORTS
+AM_CPPFLAGS += -DGUCU_DLL -DGUCU_DLL_EXPORTS
 endif
 
 libguile_ncurses_la_LDFLAGS = -no-undefined -version-info	\

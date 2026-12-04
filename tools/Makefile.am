@@ -30,9 +30,10 @@ endif
 guile_ncurses_shell_SOURCES = shell.c
 
 AM_CPPFLAGS = $(GUILE_CFLAGS)
+AM_CFLAGS =
 
 if WARN
-AM_CPPFLAGS +=  -Wall -Wextra -Wstrict-prototypes			\
+AM_CFLAGS += -Wall -Wextra -Wstrict-prototypes			\
 -Wmissing-prototypes -Wpointer-arith -Wreturn-type -Wcast-qual		\
 -Wswitch -Wshadow -Wcast-align -Wwrite-strings -Wchar-subscripts	\
 -Winline -Wnested-externs -Wredundant-decls -Wunused -Wformat=2
