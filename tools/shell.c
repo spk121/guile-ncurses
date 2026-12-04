@@ -286,13 +286,16 @@ open_terminal (char *pseudo_terminal_slave_name,
 }
 
 /* The process id of the xterm, which is terminated when this
-   program exits.  */
+   program exits, and the process id of this program.  A child process
+   forked by Guile inherits the exit handler, but must not terminate
+   the xterm.  */
 static pid_t xterm_pid = 0;
+static pid_t xterm_owner_pid = 0;
 
 static void
 kill_xterm (void)
 {
-  if (xterm_pid > 0)
+  if (xterm_pid > 0 && getpid () == xterm_owner_pid)
     kill (xterm_pid, SIGTERM);
 }
 
@@ -398,6 +401,7 @@ inner_main (void *data, int argc, char **argv)
           /* scm_shell does not return: it exits when the shell ends,
              so terminate the xterm then.  */
           xterm_pid = pid;
+          xterm_owner_pid = getpid ();
           atexit (kill_xterm);
           scm_shell (argc, argv);
         }
