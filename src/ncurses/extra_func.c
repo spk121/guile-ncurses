@@ -61,7 +61,7 @@ gucu_cfgetispeed (SCM s_termios)
               "cfgetispeed");
   c_termios = _scm_to_termios (s_termios);
   c_ret = cfgetispeed (c_termios);
-  return scm_from_uint (c_ret);
+  return scm_from_uintmax (c_ret);
 }
 
 SCM
@@ -74,7 +74,7 @@ gucu_cfgetospeed (SCM s_termios)
               "cfgetospeed");
   c_termios = _scm_to_termios (s_termios);
   c_ret = cfgetospeed (c_termios);
-  return scm_from_uint (c_ret);
+  return scm_from_uintmax (c_ret);
 }
 
 SCM
@@ -106,7 +106,7 @@ gucu_cfsetispeed_x (SCM s_termios, SCM s_speed)
               "cfsetispeed!");
   SCM_ASSERT (scm_is_integer (s_speed), s_speed, SCM_ARG2, "cfsetispeed!");
   c_termios = _scm_to_termios (s_termios);
-  c_speed = scm_to_uint (s_speed);
+  c_speed = scm_to_unsigned_integer (s_speed, 0, (speed_t) -1);
   c_ret = cfsetispeed (c_termios, c_speed);
   if (c_ret == -1)
     scm_syserror ("cfsetispeed!");
@@ -124,7 +124,7 @@ gucu_cfsetospeed_x (SCM s_termios, SCM s_speed)
               "cfsetospeed!");
   SCM_ASSERT (scm_is_integer (s_speed), s_speed, SCM_ARG2, "cfsetospeed!");
   c_termios = _scm_to_termios (s_termios);
-  c_speed = scm_to_uint (s_speed);
+  c_speed = scm_to_unsigned_integer (s_speed, 0, (speed_t) -1);
   c_ret = cfsetospeed (c_termios, c_speed);
   if (c_ret != 0)
     scm_syserror ("cfsetospeed!");
@@ -425,7 +425,7 @@ gucu_termios_iflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-iflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_iflag);
+  return scm_from_uintmax (c_termios->c_iflag);
 }
 
 SCM
@@ -436,7 +436,7 @@ gucu_termios_oflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-oflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_oflag);
+  return scm_from_uintmax (c_termios->c_oflag);
 }
 
 SCM
@@ -447,7 +447,7 @@ gucu_termios_cflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-cflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_cflag);
+  return scm_from_uintmax (c_termios->c_cflag);
 }
 
 SCM
@@ -458,7 +458,7 @@ gucu_termios_lflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-lflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_lflag);
+  return scm_from_uintmax (c_termios->c_lflag);
 }
 
 SCM
@@ -482,12 +482,12 @@ SCM
 gucu_termios_iflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-iflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_iflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -496,12 +496,12 @@ SCM
 gucu_termios_oflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-oflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_oflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -510,12 +510,12 @@ SCM
 gucu_termios_cflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-cflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_cflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -524,12 +524,12 @@ SCM
 gucu_termios_lflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-lflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_lflag = c_flag;
   return SCM_UNSPECIFIED;
 }
