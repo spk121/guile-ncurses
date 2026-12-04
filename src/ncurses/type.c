@@ -1310,21 +1310,31 @@ gucu_screen_equalp (SCM x, SCM y)
 
    Windows that this library did not create, such as stdscr and
    curscr, are not recorded and are never freed.  ncurses owns them,
-   and they may be wrapped by more than one Scheme object.  */
+   and they may be wrapped by more than one Scheme object.
 
-typedef struct window_owner
+   Forms, menus and subwindows refer to the owner record of their
+   window, not to its WINDOW *.  When delscreen frees a window that a
+   form or menu still uses, its record is removed from the list, so
+   that a new window allocated at the same address gets a record of its
+   own, but it is kept, marked as freed, until its last user releases
+   it.  */
+
+struct window_owner
 {
   WINDOW *win;
-  /* For a subwindow, the parent window, which this window uses.  */
-  WINDOW *parent;
+  /* For a subwindow, the owner record of the parent window, which this
+     window uses.  */
+  window_owner *parent;
   /* The number of subwindows, forms and menus that use this window.  */
   int users;
   /* True once the Scheme object for this window is gone.  */
   int handle_gone;
+  /* True once delscreen has freed this window.  */
+  int freed;
   /* The serial number of the screen of this window.  */
   unsigned long screen;
   struct window_owner *next;
-} window_owner;
+};
 
 static window_owner *window_owners;
 
@@ -1379,17 +1389,14 @@ window_register (WINDOW *win, WINDOW *parent)
   owner->win = win;
   owner->users = 0;
   owner->handle_gone = 0;
+  owner->freed = 0;
   owner->screen = current_screen_serial;
 
   /* A parent that this library did not create, such as stdscr, is
      never freed, so there is no need to count its users.  */
+  owner->parent = parent_owner;
   if (parent_owner != NULL)
-    {
-      owner->parent = parent;
-      parent_owner->users++;
-    }
-  else
-    owner->parent = NULL;
+    parent_owner->users++;
 }
 
 /* Free the WINDOW * of OWNER and release its parent.  */
@@ -1397,7 +1404,7 @@ static void
 window_destroy (window_owner *owner)
 {
   WINDOW *win = owner->win;
-  WINDOW *parent = owner->parent;
+  window_owner *parent = owner->parent;
 
   /* delwin only fails if WIN still has subwindows that are not
      recorded here.  Keep the record in that case: leaking the window
@@ -1410,34 +1417,48 @@ window_destroy (window_owner *owner)
     window_release (parent);
 }
 
-/* Add one user of WIN.  A form or menu that holds WIN as its window
-   or subwindow is a user of WIN.  Windows not created by this library
-   are never freed, so their users are not counted.  */
-void
+/* Add one user of WIN, and return its owner record, which the user
+   passes to window_release.  A form or menu that holds WIN as its
+   window or subwindow is a user of WIN.  Windows not created by this
+   library are never freed, so their users are not counted, and NULL
+   is returned for them.  */
+window_owner *
 window_retain (WINDOW *win)
 {
   window_owner *owner;
 
   if (win == NULL)
-    return;
+    return NULL;
   owner = window_owner_find (win);
   if (owner != NULL)
     owner->users++;
+  return owner;
 }
 
-/* Remove one user of WIN, and free WIN if that was its last user
-   and its Scheme object is gone.  */
+/* Remove one user of the window of OWNER, and free the window if that
+   was its last user and its Scheme object is gone.  */
 void
-window_release (WINDOW *win)
+window_release (window_owner *owner)
 {
-  window_owner *owner = window_owner_find (win);
-
   if (owner == NULL || owner->users <= 0)
     return;
 
   owner->users--;
-  if (owner->users == 0 && owner->handle_gone)
+  if (owner->users > 0)
+    return;
+  if (owner->freed)
+    /* delscreen has freed the window, and removed the record from the
+       list.  */
+    free (owner);
+  else if (owner->handle_gone)
     window_destroy (owner);
+}
+
+/* Return true if delscreen has freed the window of OWNER.  */
+int
+window_freed (window_owner *owner)
+{
+  return owner != NULL && owner->freed;
 }
 
 /* Forget the windows of the screen with serial number SERIAL, which
@@ -1445,15 +1466,35 @@ window_release (WINDOW *win)
 static void
 window_owners_forget_screen (unsigned long serial)
 {
-  window_owner **pp = &window_owners;
+  window_owner *owner;
+  window_owner **pp;
 
+  /* A subwindow is on the same screen as its parent, so their records
+     go together, and the subwindows are no longer users of their
+     parents.  */
+  for (owner = window_owners; owner != NULL; owner = owner->next)
+    {
+      if (owner->screen == serial && owner->parent != NULL)
+        {
+          owner->parent->users--;
+          owner->parent = NULL;
+        }
+    }
+
+  /* The records of windows still used by forms and menus are kept
+     until they are released.  */
+  pp = &window_owners;
   while (*pp != NULL)
     {
-      window_owner *owner = *pp;
+      owner = *pp;
       if (owner->screen == serial)
         {
           *pp = owner->next;
-          free (owner);
+          owner->next = NULL;
+          owner->win = NULL;
+          owner->freed = 1;
+          if (owner->users <= 0)
+            free (owner);
         }
       else
         pp = &owner->next;

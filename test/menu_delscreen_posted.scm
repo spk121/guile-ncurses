@@ -1,0 +1,68 @@
+;; Copyright 2026 Free Software Foundation, Inc.
+
+;; This file is part of Guile-Ncurses.
+
+;; Guile-Ncurses is free software: you can redistribute it and/or
+;; modify it under the terms of the GNU Lesser General Public License
+;; as published by the Free Software Foundation, either version 3 of
+;; the License, or (at your option) any later version.
+
+;; Guile-Ncurses is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+;; Lesser General Public License for more details.
+
+;; You should have received a copy of the GNU Lesser General Public
+;; License along with Guile-Ncurses.  If not, see
+;; <http://www.gnu.org/licenses/>.
+
+;; delscreen frees the windows of a menu that is still posted.
+;; Freeing the menu afterwards, by the garbage collector, must not
+;; unpost it, because that would touch the freed windows.  The menu is
+;; leaked instead.
+
+(use-modules (test automake-test-lib)
+             (ncurses curses)
+             (ncurses menu))
+
+;; Garbage collected objects are freed later, by an async in the
+;; curses thread, so wait for at least N deferred frees to have run
+;; since START, giving up after about two seconds.
+(define deferred-free-count (@@ (ncurses curses) %deferred-free-count))
+
+(define (frees-run)
+  (cadr (deferred-free-count)))
+
+(define (wait-for-frees start n)
+  (let loop ((i 0))
+    (cond ((>= (- (frees-run) start) n) #t)
+          ((>= i 100) #f)
+          (else
+           (gc)
+           (usleep 20000)
+           (loop (1+ i))))))
+
+(define (make-posted-menu)
+  (let ((mnu (new-menu (list (new-item "one" "") (new-item "two" ""))))
+        (win (newwin 5 20 0 0))
+        (sub (newwin 3 18 1 1)))
+    (set-menu-win! mnu win)
+    (set-menu-sub! mnu sub)
+    (post-menu mnu)
+    mnu))
+
+(automake-test
+ (let* ((tmpl (string-copy "gucuXXXXXX"))
+        (port (mkstemp! tmpl))
+        (scr (newterm "xterm" port port)))
+   (do ((i 0 (1+ i))) ((= i 20))
+     (make-posted-menu))
+   (endwin)
+   (delscreen scr)
+   (let* ((start (frees-run))
+          (collected (wait-for-frees start 5)))
+     (close port)
+     (delete-file tmpl)
+     (newline)
+     (format #t "discarded menus collected: ~s~%" collected)
+     collected)))

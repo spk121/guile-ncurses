@@ -267,6 +267,8 @@ NARROWTESTS = \
  form_field_type_enum.scm \
  form_free_wrong_type.scm \
  form_free_then_use.scm \
+ form_delscreen_posted.scm \
+ form_delscreen_reused_window.scm \
  form_delwin_in_use.scm \
  form_gc_posted_with_win.scm \
  form_gc_without_curses.scm \
@@ -286,6 +288,7 @@ NARROWTESTS = \
  menu_gc_menu_still_posted.scm \
  menu_gc_menu_with_win.scm \
  menu_gc_menu_with_win_2.scm \
+ menu_delscreen_posted.scm \
  menu_delwin_in_use.scm \
  menu_gc_posted_with_win.scm \
  menu_gc_without_curses.scm \

@@ -158,8 +158,12 @@ GUCU_LOCAL void gucu_screen_created (SCREEN *screen);
 GUCU_LOCAL void gucu_screen_selected (SCREEN *screen);
 
 GUCU_LOCAL int free_window (SCM x);
-GUCU_LOCAL void window_retain (WINDOW *win);
-GUCU_LOCAL void window_release (WINDOW *win);
+/* The record of a window created by this library, which counts the
+   forms, menus and subwindows that use it.  */
+typedef struct window_owner window_owner;
+GUCU_LOCAL window_owner *window_retain (WINDOW *win);
+GUCU_LOCAL void window_release (window_owner *owner);
+GUCU_LOCAL int window_freed (window_owner *owner);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);

@@ -351,9 +351,10 @@ gucu_menu_equal_p (SCM menu1, SCM menu2)
 // that
 // SCM _scm_from_menu (MENU *x)
 
-/* Free MENU, which is a user of the windows WIN and SUB, and release
-   its items and windows.  If the menu can't be freed, it is leaked.
-   This never throws, so that it can be used in deferred frees.  */
+/* Free MENU, which is a user of the windows with the owner records WIN
+   and SUB, and release its items and windows.  If the menu can't be
+   freed, it is leaked.  This never throws, so that it can be used in
+   deferred frees.  */
 static void
 menu_free_deferred (void *vmenu, void *win, void *sub)
 {
@@ -372,8 +373,16 @@ menu_free_deferred (void *vmenu, void *win, void *sub)
 
   // A menu that is freed without having been unposted is unposted
   // here.  The windows are still valid, because the menu is one of
-  // their users.
+  // their users, unless delscreen has freed them.  Then, unposting the
+  // menu would touch the freed windows, so the menu and its items are
+  // leaked instead.
   retval = free_menu (menu);
+  if (retval == E_POSTED && (window_freed (win) || window_freed (sub)))
+    {
+      window_release (win);
+      window_release (sub);
+      return;
+    }
   if (retval == E_POSTED)
     {
       unpost_menu (menu);
@@ -389,8 +398,8 @@ menu_free_deferred (void *vmenu, void *win, void *sub)
   // Free the item array allocated in gucu_new_menu.
   free (pitems);
 
-  window_release ((WINDOW *) win);
-  window_release ((WINDOW *) sub);
+  window_release ((window_owner *) win);
+  window_release ((window_owner *) sub);
 }
 
 /* The GC free function for menus.  The name is gc_free_menu because
@@ -403,8 +412,8 @@ gc_free_menu (SCM x)
   MENU *menu = (MENU *) scm_foreign_object_ref (x, 0);
   if (menu != NULL)
     {
-      WINDOW *win = scm_foreign_object_ref (x, 3);
-      WINDOW *sub = scm_foreign_object_ref (x, 4);
+      window_owner *win = scm_foreign_object_ref (x, 3);
+      window_owner *sub = scm_foreign_object_ref (x, 4);
 
       scm_foreign_object_set_x (x, 0, NULL);
       scm_foreign_object_set_x (x, 3, NULL);
@@ -541,9 +550,10 @@ gucu_menu_init_type ()
      freed.
      2. The <window> set by set-menu-win!, or #f.
      3. The <window> set by set-menu-sub!, or #f.
-     4. The WINDOW * that the menu is a user of as its window, or NULL.
-     5. The WINDOW * that the menu is a user of as its subwindow, or
-     NULL.
+     4. The owner record of the window that the menu is a user of as
+     its window, or NULL.
+     5. The owner record of the window that the menu is a user of as
+     its subwindow, or NULL.
      Slots 4 and 5 are kept apart from slots 2 and 3 because, when the
      menu is garbage collected, the <window> objects may already have
      been finalized.  */
