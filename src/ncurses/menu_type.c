@@ -459,12 +459,9 @@ gucu_new_menu (SCM items)
                        scm_list_1 (entry), SCM_BOOL_F);
     }
 
-  // Step 1: allocate memory
-  c_items = malloc (sizeof (ITEM *) * (len + 1));
-
-  // Step 2: initialize it with C code
-
-  // Step 3: create the foreign object
+  // Step 1: create the foreign object.  This is done before
+  // allocating the item array, so that the array isn't leaked if this
+  // throws.
   {
     void *vals[5] = { NULL, SCM_UNPACK_POINTER (SCM_BOOL_F),
       SCM_UNPACK_POINTER (SCM_BOOL_F), NULL, NULL
@@ -472,7 +469,11 @@ gucu_new_menu (SCM items)
     fobj = scm_make_foreign_object_n (menu_fo_type, 5, vals);
   }
 
-  // Step 4: finish the initialization
+  // Step 2: allocate memory.  scm_malloc throws if memory is
+  // exhausted.
+  c_items = scm_malloc (sizeof (ITEM *) * (len + 1));
+
+  // Step 3: initialize it
   for (i = 0; i < len; i++)
     {
       entry = scm_list_ref (items, scm_from_int (i));

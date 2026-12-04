@@ -142,6 +142,7 @@ NARROWTESTS = \
  curs_insstr_insstr.scm \
  curs_insstr_insstr_yx.scm \
  curs_insstr_insstr_n.scm \
+ curs_instr_bounds.scm \
  curs_instr_instr.scm \
  curs_instr_instr_n.scm \
  curs_instr_instr_yxn.scm \
@@ -319,6 +320,7 @@ WIDETESTS = \
  curs_border_vline_unicode.scm \
  curs_getch_getch_unicode.scm \
  curs_getstr_getnstr_unicode.scm \
+ curs_instr_combining_unicode.scm \
  form_new_unicode.scm
 
 TERMIOSTESTS = \

@@ -573,7 +573,7 @@ gucu_strwidth (SCM str)
 
   SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
   len = scm_c_string_length (str);
-  s = (uint32_t *) malloc ((len + 1) * sizeof (uint32_t));
+  s = (uint32_t *) scm_malloc ((len + 1) * sizeof (uint32_t));
   for (i = 0; i < len; i++)
     s[i] = SCM_CHAR (scm_c_string_ref (str, i));
   s[len] = 0;
