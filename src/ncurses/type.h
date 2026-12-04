@@ -170,6 +170,7 @@ GUCU_LOCAL WINDOW *_scm_to_window (SCM x);
 GUCU_LOCAL SCM _scm_from_window (WINDOW *x);
 GUCU_LOCAL SCM _scm_from_window_full (SCM parent, SCM name, WINDOW *win);
 GUCU_LOCAL SCM _scm_from_new_window (WINDOW *x);
+GUCU_LOCAL SCM _scm_from_new_window_like (SCM orig, WINDOW *win);
 GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
                                          WINDOW *win);
 

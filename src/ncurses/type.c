@@ -1369,9 +1369,10 @@ window_owner_unregister (WINDOW *win)
 }
 
 /* Record a window that was created by this library.  PARENT is the
-   window that WIN is a subwindow of, or NULL.  */
+   window that WIN is a subwindow of, or NULL.  SCREEN is the serial
+   number of the screen of WIN.  */
 static void
-window_register (WINDOW *win, WINDOW *parent)
+window_register (WINDOW *win, WINDOW *parent, unsigned long screen)
 {
   window_owner *parent_owner = NULL;
   window_owner *owner;
@@ -1390,7 +1391,7 @@ window_register (WINDOW *win, WINDOW *parent)
   owner->users = 0;
   owner->handle_gone = 0;
   owner->freed = 0;
-  owner->screen = current_screen_serial;
+  owner->screen = screen;
 
   /* A parent that this library did not create, such as stdscr, is
      never freed, so there is no need to count its users.  */
@@ -1534,8 +1535,21 @@ _scm_to_window (SCM x)
   return scm_foreign_object_ref (x, 0);
 }
 
-SCM
-_scm_from_window_full (SCM parent, SCM name, WINDOW *win)
+/* The serial number of the screen of a window made from the <window>
+   ORIG, such as a subwindow or a duplicate: ncurses puts it on the
+   screen of ORIG.  If ORIG is #f, it is the current screen.  */
+static unsigned long
+window_screen_serial_from (SCM orig)
+{
+  if (scm_is_false (orig))
+    return current_screen_serial;
+  return window_screen_serial (orig);
+}
+
+/* Make a <window> for WIN, which is on the screen with serial number
+   SCREEN.  */
+static SCM
+window_make (SCM parent, SCM name, WINDOW *win, unsigned long screen)
 {
   SCM s_win;
 
@@ -1543,7 +1557,7 @@ _scm_from_window_full (SCM parent, SCM name, WINDOW *win)
   assert (_scm_is_window (parent) || scm_is_false (parent));
   assert (scm_is_string (name) || scm_is_false (name));
   void *vals[5] = { win, NULL, SCM_UNPACK_POINTER (parent),
-    SCM_UNPACK_POINTER (name), (void *) (uintptr_t) current_screen_serial
+    SCM_UNPACK_POINTER (name), (void *) (uintptr_t) screen
   };
 
   s_win = scm_make_foreign_object_n (window_fo_type, 5, vals);
@@ -1562,6 +1576,12 @@ _scm_from_window_full (SCM parent, SCM name, WINDOW *win)
 }
 
 SCM
+_scm_from_window_full (SCM parent, SCM name, WINDOW *win)
+{
+  return window_make (parent, name, win, window_screen_serial_from (parent));
+}
+
+SCM
 _scm_from_window (WINDOW *x)
 {
   return _scm_from_window_full (SCM_BOOL_F, SCM_BOOL_F, x);
@@ -1574,14 +1594,29 @@ _scm_from_window (WINDOW *x)
 SCM
 _scm_from_new_window_full (SCM parent, SCM name, WINDOW *win)
 {
+  unsigned long screen = window_screen_serial_from (parent);
+
   assert (win != NULL);
 
   if (scm_is_false (parent))
-    window_register (win, NULL);
+    window_register (win, NULL, screen);
   else
-    window_register (win, _scm_to_window (parent));
+    window_register (win, _scm_to_window (parent), screen);
 
-  return _scm_from_window_full (parent, name, win);
+  return window_make (parent, name, win, screen);
+}
+
+/* Likewise, for a window that is not a subwindow but was made from the
+   <window> ORIG, such as by dupwin, and so is on the screen of ORIG.  */
+SCM
+_scm_from_new_window_like (SCM orig, WINDOW *win)
+{
+  unsigned long screen = window_screen_serial_from (orig);
+
+  assert (win != NULL);
+
+  window_register (win, NULL, screen);
+  return window_make (SCM_BOOL_F, SCM_BOOL_F, win, screen);
 }
 
 SCM

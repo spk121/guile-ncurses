@@ -19,8 +19,11 @@
 ;; delscreen frees every window of the screen.  Afterwards, the
 ;; screen's windows, subwindows, panels and stdscr must no longer be
 ;; windows, so that using them raises an error instead of touching
-;; freed memory, and collecting them must not free them again.  The
-;; windows of another screen must not be affected.  Previously, delwin
+;; freed memory, and collecting them must not free them again.  This
+;; includes windows made from them while another screen was current,
+;; such as subwindows and duplicates, which ncurses puts on the screen
+;; of the original window.  The windows of another screen must not be
+;; affected.  Previously, delwin
 ;; and the garbage collector freed the windows a second time.
 
 (use-modules (test automake-test-lib)
@@ -64,7 +67,13 @@
         (sub-1 (derwin win-1 2 2 1 1))
         (pan-1 (newwin 3 3 0 0))
         (scr-2 (newterm "xterm" port-2 port-2))
-        (win-2 (newwin 5 10 0 0)))
+        (win-2 (newwin 5 10 0 0))
+        ;; Made from windows of the first screen while the second is
+        ;; current.
+        (made-1 (list (derwin win-1 2 2 0 0)
+                      (subwin win-1 2 2 0 0)
+                      (dupwin win-1)
+                      (derwin std-1 2 2 0 0))))
    (make-panel! pan-1)
    (set-term scr-1)
    ;; Discarded windows, some of which may still be waiting to be
@@ -76,6 +85,7 @@
    (let* ((start (frees-run))
           (not-windows (not (or (window? std-1) (window? win-1)
                                 (window? sub-1) (window? pan-1))))
+          (made-not-windows (not (or-map window? made-1)))
           (not-panel (not (panel? pan-1)))
           (delwin-refused (wrong-type-arg? (lambda () (delwin win-1))))
           (addstr-refused (wrong-type-arg? (lambda () (addstr win-1 "x"))))
@@ -90,6 +100,7 @@
      (set! win-1 #f)
      (set! sub-1 #f)
      (set! pan-1 #f)
+     (set! made-1 #f)
      (make-junk-windows 100)
      (let* ((freed (wait-for-frees start 25))
             (other-deleted (delwin win-2)))
@@ -102,6 +113,8 @@
        (newline)
        (format #t "deleted screen's windows are not windows: ~s~%"
                not-windows)
+       (format #t "windows made from them are not windows: ~s~%"
+               made-not-windows)
        (format #t "deleted screen's panel is not a panel: ~s~%" not-panel)
        (format #t "delwin refused: ~s~%" delwin-refused)
        (format #t "addstr refused: ~s~%" addstr-refused)
@@ -111,6 +124,7 @@
        (format #t "discarded objects freed: ~s~%" freed)
        (format #t "other screen's window deleted: ~s~%" other-deleted)
        (and not-windows
+            made-not-windows
             not-panel
             delwin-refused
             addstr-refused

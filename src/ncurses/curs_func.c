@@ -516,7 +516,8 @@ gucu_dupwin (SCM win)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_new_window (ret);
+  /* ncurses puts the duplicate on the screen of WIN.  */
+  return _scm_from_new_window_like (win, ret);
 }
 
 /* Enable the echoing of user-typed characters */
