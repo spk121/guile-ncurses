@@ -186,7 +186,7 @@ gucu_ptsmakeraw (SCM s_fd_or_port)
   ret = tcsetattr (c_fd, TCSANOW, &terminal_attributes);
   if (ret == -1)
     scm_syserror ("ptsmakeraw");
-  return SCM_UNDEFINED;
+  return SCM_UNSPECIFIED;
 }
 
 #ifdef HAVE_PTSNAME
