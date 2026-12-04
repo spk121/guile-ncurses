@@ -65,10 +65,16 @@
    (hide-panel hidden)
    ;; Panels whose windows are collected before the screen is deleted.
    (make-junk-panels 20)
-   (let ((collected (wait-for-panel-count (+ start 4 15)))
-         (made (- (panel-count) start)))
-     (del-panel! deleted)
-     (let ((after-del-panel (- (panel-count) start)))
+   (let* ((collected (wait-for-panel-count (+ start 4 15)))
+          ;; Block asyncs, so that no deferred frees of the remaining
+          ;; collected panels run between the counts.
+          (counts (call-with-blocked-asyncs
+                   (lambda ()
+                     (let ((before (panel-count)))
+                       (del-panel! deleted)
+                       (cons before (panel-count))))))
+          (made (- (car counts) start)))
+     (let ((after-del-panel (- (cdr counts) start)))
        (endwin)
        (set-term scr-2)
        (endwin)
