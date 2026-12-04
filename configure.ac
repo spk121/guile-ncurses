@@ -323,7 +323,6 @@ AC_CHECK_TYPE([cookie_io_functions_t],
                ])
 AC_CHECK_SIZEOF([int])
 AC_CHECK_SIZEOF([long])
-AC_CHECK_SIZEOF([void *])
 # GUCU_CHECK_CURSES_TYPES(CURSES-HEADER, MENU-HEADER)
 # Check the sizes of the curses types, and for some optional
 # constants, in the given headers.
@@ -347,8 +346,7 @@ AS_IF([test "$have_ncursesw_curses_h" = yes],
       [GUCU_CHECK_CURSES_TYPES([ncurses/curses.h], [ncurses/menu.h])],
       [GUCU_CHECK_CURSES_TYPES([curses.h], [menu.h])])
 
-AC_CHECK_SIZEOF([wchar_t], ,[#include <stddef.h>])
-AC_CHECK_SIZEOF([wint_t], ,[#include <wchar.h>])
+AC_CHECK_SIZEOF([wchar_t], [], [[#include <stddef.h>]])
 
 m4_define([hardening_flags],[ dnl
  -D_FORTIFY_SOURCE=2 dnl
@@ -391,7 +389,7 @@ AS_IF([test "x$enable_hardening" = xyes],
 AC_CHECK_FUNCS([cfmakeraw fopencookie ptsname posix_openpt grantpt unlockpt tcgetsid wcwidth])
 
 # Check for ncurses library functions
-AC_CHECK_FUNCS([key_defined term_attrs set_tabsize is_pad is_subwin form_driver_w setupterm wgetdelay has_mouse])
+AC_CHECK_FUNCS([key_defined term_attrs set_tabsize is_pad is_subwin form_driver_w wgetdelay has_mouse])
 
 # Later something should be done with this
 # AC_FUNC_MALLOC
@@ -504,4 +502,3 @@ else
    [The compiled modules will be installed in $guileobjectdir.]
    [These directories are the ones expected by $GUILE])
 fi
-AC_SUBST([guilesitedir])
