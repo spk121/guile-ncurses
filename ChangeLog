@@ -1,5 +1,58 @@
 Michael Gran <spk121@yahoo.com>	2026-12-04
 
+    Mention the exported symbols in NEWS
+    
+    * NEWS: Say that the shared library exports only the load-extension
+    entry points.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Export only the load-extension entry points
+    
+    Guile finds the init functions by name when a Scheme module calls
+    load-extension.  Every other C function is reached through a pointer:
+    the init functions register the gsubrs with scm_c_define_gsubr, and
+    the rest are internal helpers.  So only the init functions need to be
+    in the library's dynamic symbol table, and the rest are not part of
+    its binary interface.  This keeps internal changes from requiring a
+    libtool interface bump.
+    
+    Mark every declaration GUCU_LOCAL except the entry points: gucu_init,
+    gucu_eti_init, gucu_extra_init, gucu_form_init, gucu_menu_init,
+    gucu_panel_init, gucu_panel_init_type and gucu_slk_init_function.
+    
+    * src/ncurses/curs_func.h, src/ncurses/curs_port.h,
+    src/ncurses/curs_spec.h, src/ncurses/extra_func.h,
+    src/ncurses/extra_type.h, src/ncurses/form_func.h,
+    src/ncurses/form_spec.h, src/ncurses/form_type.h,
+    src/ncurses/menu_func.h, src/ncurses/menu_spec.h,
+    src/ncurses/menu_type.h, src/ncurses/panel_func.h,
+    src/ncurses/panel_spec.h, src/ncurses/type.h: Change GUCU_API to
+    GUCU_LOCAL.
+    * src/ncurses/panel_type.h: Likewise, except for gucu_panel_init_type.
+    * src/ncurses/slk_func.h: Likewise, except for gucu_slk_init_function.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Hide symbols that are not marked GUCU_API on ELF platforms
+    
+    GUCU_API and GUCU_LOCAL only took effect in Windows DLL builds.
+    Everywhere else both expanded to nothing, and the library was built
+    without -fvisibility=hidden, so every function and variable in it,
+    874 symbols in all, was exported.
+    
+    When the compiler supports it, build with -fvisibility=hidden, and
+    have GUCU_API restore default visibility and GUCU_LOCAL mark hidden
+    visibility.
+    
+    * configure.ac: Check for -fvisibility=hidden; define HAVE_VISIBILITY
+    and substitute CFLAG_VISIBILITY.
+    * src/ncurses/Makefile.am (AM_CFLAGS): Add $(CFLAG_VISIBILITY).
+    * src/ncurses/visibility.h (GUCU_API, GUCU_LOCAL): Use the visibility
+    attribute when HAVE_VISIBILITY.  Explain what each one is for.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
     Add the latest changes to NEWS
     
     * NEWS: Add the libtool version, the names no longer exported,
