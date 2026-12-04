@@ -591,19 +591,26 @@ gucu_unlockpt (SCM s_fd_or_port)
 SCM
 gucu_strwidth (SCM str)
 {
-  SCM s_siz;
   size_t i, len;
-  uint32_t *s;
+  int width = 0;
 
   SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
   len = scm_c_string_length (str);
-  s = (uint32_t *) scm_malloc ((len + 1) * sizeof (uint32_t));
+  /* Add up the widths, as u32_strwidth does, but without stopping at
+     a NUL.  As with u32_strwidth, the width is -1 if any character
+     has no width.  */
   for (i = 0; i < len; i++)
-    s[i] = SCM_CHAR (scm_c_string_ref (str, i));
-  s[len] = 0;
-  s_siz = scm_from_int (u32_strwidth (s, "UTF-8"));
-  free (s);
-  return s_siz;
+    {
+      int w = uc_width (SCM_CHAR (scm_c_string_ref (str, i)), "UTF-8");
+      if (w < 0)
+        {
+          width = -1;
+          break;
+        }
+      width += w;
+    }
+  scm_remember_upto_here_1 (str);
+  return scm_from_int (width);
 }
 
 SCM
