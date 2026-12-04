@@ -291,6 +291,8 @@ gucu_is_item_p (SCM x)
 SCM
 gucu_item_equal_p (SCM item1, SCM item2)
 {
+  scm_assert_foreign_object_type (item_fo_type, item1);
+  scm_assert_foreign_object_type (item_fo_type, item2);
   return scm_from_bool (_scm_to_item (item1) == _scm_to_item (item2));
 }
 

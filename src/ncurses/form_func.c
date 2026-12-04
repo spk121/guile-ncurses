@@ -465,6 +465,7 @@ gucu_form_win (SCM form)
 SCM
 gucu_free_field (SCM fld)
 {
+  scm_assert_foreign_object_type (field_fo_type, fld);
   gc_free_field (fld);
   return SCM_UNSPECIFIED;
 }
@@ -473,6 +474,7 @@ gucu_free_field (SCM fld)
 SCM
 gucu_free_form (SCM frm)
 {
+  scm_assert_foreign_object_type (form_fo_type, frm);
   gc_free_form (frm);
   return SCM_UNSPECIFIED;
 }
