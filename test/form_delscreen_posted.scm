@@ -23,7 +23,8 @@
 
 (use-modules (test automake-test-lib)
              (ncurses curses)
-             (ncurses form))
+             (ncurses form)
+             (srfi srfi-1))
 
 ;; Garbage collected objects are freed later, by an async in the
 ;; curses thread, so wait for at least N deferred frees to have run
@@ -42,32 +43,38 @@
            (usleep 20000)
            (loop (1+ i))))))
 
+;; Return a posted form, followed by its field, window and subwindow.
 (define (make-posted-form)
-  (let ((frm (new-form (list (new-field 1 10 0 0 0 0))))
-        (win (newwin 5 20 0 0))
-        (sub (newwin 3 18 1 1)))
+  (let* ((fld (new-field 1 10 0 0 0 0))
+         (frm (new-form (list fld)))
+         (win (newwin 5 20 0 0))
+         (sub (newwin 3 18 1 1)))
     (set-form-win! frm win)
     (set-form-sub! frm sub)
     (post-form frm)
-    frm))
+    (list frm fld win sub)))
 
 (automake-test
  (let* ((tmpl (string-copy "gucuXXXXXX"))
         (port (mkstemp! tmpl))
         (scr (newterm "xterm" port port))
-        (frm (make-posted-form))
+        (one (make-posted-form))
         ;; Discarded forms, kept until the screen is deleted so that
         ;; they are collected afterwards.
         (others (map (lambda (i) (make-posted-form)) (iota 20))))
    (endwin)
    (delscreen scr)
-   (let ((start (frees-run)))
+   (let* ((start (frees-run))
+          ;; Keep the fields and windows, so that the deferred frees
+          ;; that run are those of the forms.
+          (kept (append (cdr one) (append-map cdr others))))
      (set! others #f)
-     (let* ((freed (begin (free-form frm) #t))
+     (let* ((freed (begin (free-form (car one)) #t))
             (collected (wait-for-frees start 5)))
        (close port)
        (delete-file tmpl)
        (newline)
        (format #t "free-form after delscreen: ~s~%" freed)
        (format #t "discarded forms collected: ~s~%" collected)
+       (format #t "fields and windows kept: ~s~%" (length kept))
        (and freed collected)))))

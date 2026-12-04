@@ -23,7 +23,8 @@
 
 (use-modules (test automake-test-lib)
              (ncurses curses)
-             (ncurses menu))
+             (ncurses menu)
+             (srfi srfi-1))
 
 ;; Garbage collected objects are freed later, by an async in the
 ;; curses thread, so wait for at least N deferred frees to have run
@@ -42,14 +43,16 @@
            (usleep 20000)
            (loop (1+ i))))))
 
+;; Return a posted menu, followed by its items, window and subwindow.
 (define (make-posted-menu)
-  (let ((mnu (new-menu (list (new-item "one" "") (new-item "two" ""))))
-        (win (newwin 5 20 0 0))
-        (sub (newwin 3 18 1 1)))
+  (let* ((items (list (new-item "one" "") (new-item "two" "")))
+         (mnu (new-menu items))
+         (win (newwin 5 20 0 0))
+         (sub (newwin 3 18 1 1)))
     (set-menu-win! mnu win)
     (set-menu-sub! mnu sub)
     (post-menu mnu)
-    mnu))
+    (cons* mnu win sub items)))
 
 (automake-test
  (let* ((tmpl (string-copy "gucuXXXXXX"))
@@ -60,11 +63,15 @@
         (others (map (lambda (i) (make-posted-menu)) (iota 20))))
    (endwin)
    (delscreen scr)
-   (let ((start (frees-run)))
+   (let* ((start (frees-run))
+          ;; Keep the items and windows, so that the deferred frees
+          ;; that run are those of the menus.
+          (kept (append-map cdr others)))
      (set! others #f)
      (let ((collected (wait-for-frees start 5)))
        (close port)
        (delete-file tmpl)
        (newline)
        (format #t "discarded menus collected: ~s~%" collected)
+       (format #t "items and windows kept: ~s~%" (length kept))
        collected))))
