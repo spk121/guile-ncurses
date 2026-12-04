@@ -3439,6 +3439,13 @@ longer windows: @code{window?} returns @code{#f} for them, and passing
 them to a procedure that expects a window raises a
 @code{wrong-type-arg} error.
 
+A form or menu that is still posted on windows of a freed screen is
+not unposted when it is freed, because that would write to the freed
+windows; it is leaked instead.  This can't be detected for a form or
+menu posted without a window of its own, which is drawn in the
+@code{stdscr} of the screen, so such a form or menu must be unposted
+before its screen is freed.
+
 @c The routine is called automatically when a screen is garbage
 @c collected.
 
