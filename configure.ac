@@ -24,7 +24,7 @@ AC_INIT([GNU Guile-Ncurses],[3.1],[bug-guile-ncurses@gnu.org])
 AC_CONFIG_AUX_DIR([build_aux])
 AM_INIT_AUTOMAKE([gnu std-options -Wall])
 
-AC_PREREQ([2.73])
+AC_PREREQ([2.71])
 AC_USE_SYSTEM_EXTENSIONS([_GNU_SOURCE])
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_SRCDIR([config.h.in])
@@ -112,7 +112,9 @@ esac
 AC_ARG_WITH(ncursesw,
             [AS_HELP_STRING([--without-ncursesw],
                             [Don't use ncursesw (wide character support)])],
-            [with_ncursesw=no],
+            [AS_CASE([$withval],
+                     [no], [with_ncursesw=no],
+                     [with_ncursesw=check])],
             [with_ncursesw=check])
 
 AC_MSG_NOTICE([checking for ncurses])
