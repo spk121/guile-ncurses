@@ -35,8 +35,8 @@ Release 3.2
   - Screens, windows, panels, forms, fields, menus and items that are
     garbage collected are no longer freed in Guile's finalizer
     thread.  They are freed later, between other procedure calls, in
-    the thread that called initscr or newterm.  Freeing an object explicitly, as with
-    delwin or free-form, still happens at once.
+    the thread that called initscr or newterm.  Freeing an object
+    explicitly, as with delwin or free-form, still happens at once.
   - delscreen also frees all of the screen's windows, including its
     stdscr, and its panels, including hidden ones.  Afterwards window?
     returns #f for those windows, and passing one to a procedure that
