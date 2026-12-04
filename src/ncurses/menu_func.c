@@ -446,7 +446,11 @@ gucu_menu_request_name (SCM request)
 
   c_request = scm_to_int (request);
 
-  s_ret = scm_from_locale_string (menu_request_name (c_request));
+  const char *name = menu_request_name (c_request);
+  if (name == NULL)
+    scm_out_of_range ("menu-request-name", request);
+
+  s_ret = scm_from_locale_string (name);
 
   return s_ret;
 }
