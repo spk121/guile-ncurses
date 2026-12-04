@@ -47,5 +47,6 @@ endif
 # relies on the Guile ncurses module to load them.
 LDADD = $(UTIL_LIBS) $(GUILE_LTLIBS)
 
-EXTRA_DIST = uninstalled-env.in ncurses-keyboard-test posix-explorer gdb-test.sh
+EXTRA_DIST = uninstalled-env.in ncurses-keyboard-test posix-explorer gdb-test.sh \
+	gucu-vi
 ETAGS_ARGS = shell.[ch] --language=scheme ncurses-keyboard-test
