@@ -19,15 +19,15 @@
 
 ##################
 # Package info
+AC_PREREQ([2.71])
 AC_INIT([GNU Guile-Ncurses],[3.1],[bug-guile-ncurses@gnu.org])
 
 AC_CONFIG_AUX_DIR([build_aux])
 AM_INIT_AUTOMAKE([gnu std-options -Wall])
 
-AC_PREREQ([2.71])
-AC_USE_SYSTEM_EXTENSIONS([_GNU_SOURCE])
+AC_USE_SYSTEM_EXTENSIONS
 AC_CONFIG_HEADERS([config.h])
-AC_CONFIG_SRCDIR([config.h.in])
+AC_CONFIG_SRCDIR([src/ncurses/curs_main.c])
 AC_CONFIG_MACRO_DIR([m4])
 
 ##################
@@ -40,8 +40,6 @@ AC_SUBST(LIBGUILE_NCURSES_INTERFACE)
 PKG_PROG_PKG_CONFIG
 AC_PROG_CC
 AC_CANONICAL_HOST
-AC_PROG_INSTALL
-AC_PROG_MKDIR_P
 AM_PROG_AR
 
 # from guile.m4
