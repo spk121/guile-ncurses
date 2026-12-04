@@ -146,12 +146,26 @@ GUCU_API SCM gucu_is_screen_p (SCM x);
 
 extern SCM window_fo_type;
 
-GUCU_LOCAL size_t free_window (SCM x);
+/* A function that frees ncurses structures, called with the pointers
+   given to gucu_defer_free.  */
+typedef void (*gucu_free_func) (void *a, void *b, void *c);
+
+GUCU_LOCAL void gucu_defer_free (gucu_free_func func, void *a, void *b,
+                                 void *c);
+GUCU_LOCAL void gucu_init_deferred_free (void);
+GUCU_LOCAL void gucu_set_curses_thread (void);
+
+GUCU_LOCAL int free_window (SCM x);
+GUCU_LOCAL void window_retain (WINDOW *win);
+GUCU_LOCAL void window_release (WINDOW *win);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);
 GUCU_LOCAL SCM _scm_from_window (WINDOW *x);
 GUCU_LOCAL SCM _scm_from_window_full (SCM parent, SCM name, WINDOW *win);
+GUCU_LOCAL SCM _scm_from_new_window (WINDOW *x);
+GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
+                                         WINDOW *win);
 
 GUCU_API SCM gucu_is_window_p (SCM x);
 

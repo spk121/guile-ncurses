@@ -104,17 +104,22 @@ item_free_underlying (ITEM *item)
   free_item (item);
 }
 
+/* Decrease the refcount of ITEM, and free it if it is no longer
+   referenced.  This never throws, so that it can be used in deferred
+   frees.  */
 static void
-item_release_and_maybe_free (ITEM *item)
+item_release_quietly (ITEM *item)
 {
-  if (!item_decrease_refcount (item))
-    {
-      scm_misc_error ("garbage collection of item",
-                      "refcount underflow", SCM_EOL);
-    }
-
-  if (item_get_refcount (item) == 0)
+  if (item_decrease_refcount (item) && item_get_refcount (item) == 0)
     item_free_underlying (item);
+}
+
+static void
+item_free_deferred (void *item, void *unused1, void *unused2)
+{
+  (void) unused1;
+  (void) unused2;
+  item_release_quietly ((ITEM *) item);
 }
 
 /* item -- in C, an ITEM *.  In Scheme, a foreign object that contains the
@@ -271,14 +276,17 @@ _scm_from_item (ITEM *x)
   return (s_item);
 }
 
+/* The GC free function for items.  It runs as a finalizer, so it only
+   detaches the item, and the item is released later in the curses
+   thread.  */
 void
 gc_free_item (SCM item)
 {
   ITEM *m = _scm_to_item (item);
   if (m != NULL)
     {
-      item_release_and_maybe_free (m);
       scm_foreign_object_set_x (item, 0, NULL);
+      gucu_defer_free (item_free_deferred, m, NULL, NULL);
     }
 }
 
@@ -291,6 +299,8 @@ gucu_is_item_p (SCM x)
 SCM
 gucu_item_equal_p (SCM item1, SCM item2)
 {
+  scm_assert_foreign_object_type (item_fo_type, item1);
+  scm_assert_foreign_object_type (item_fo_type, item2);
   return scm_from_bool (_scm_to_item (item1) == _scm_to_item (item2));
 }
 
@@ -341,94 +351,65 @@ gucu_menu_equal_p (SCM menu1, SCM menu2)
 // that
 // SCM _scm_from_menu (MENU *x)
 
-/* The name is gc_free_menu because the curses primitive that frees
-   memory is called free_menu. */
-void
-gc_free_menu (SCM x)
+/* Free MENU, which is a user of the windows WIN and SUB, and release
+   its items and windows.  If the menu can't be freed, it is leaked.
+   This never throws, so that it can be used in deferred frees.  */
+static void
+menu_free_deferred (void *vmenu, void *win, void *sub)
 {
+  MENU *menu = vmenu;
   int retval;
   int i;
 
+  // The item array is the one allocated in gucu_new_menu.
+  // free_menu disconnects the items from the menu but frees
+  // neither the items nor the array, so hold on to it here.
+  int len = item_count (menu);
+  ITEM **pitems = menu_items (menu);
+
+  if (len < 0 || pitems == NULL)
+    len = 0;
+
+  // A menu that is freed without having been unposted is unposted
+  // here.  The windows are still valid, because the menu is one of
+  // their users.
+  retval = free_menu (menu);
+  if (retval == E_POSTED)
+    {
+      unpost_menu (menu);
+      retval = free_menu (menu);
+    }
+  if (retval != E_OK)
+    return;
+
+  // Decrease the refcount on these items, and maybe free them.
+  for (i = 0; i < len; i++)
+    item_release_quietly (pitems[i]);
+
+  // Free the item array allocated in gucu_new_menu.
+  free (pitems);
+
+  window_release ((WINDOW *) win);
+  window_release ((WINDOW *) sub);
+}
+
+/* The GC free function for menus.  The name is gc_free_menu because
+   the curses primitive that frees memory is called free_menu.  It runs
+   as a finalizer, so it only detaches the menu, and the menu is freed
+   later in the curses thread.  */
+void
+gc_free_menu (SCM x)
+{
   MENU *menu = (MENU *) scm_foreign_object_ref (x, 0);
   if (menu != NULL)
     {
-      // First, we need make our own store of the ITEM *.  If free_menu
-      // succeeds, the list of ITEM * provided by menu_items will no
-      // longer be valid.
-      int len = item_count (menu);
-      ITEM **pitem_store = NULL;
-
-      if (len > 0)
-        {
-          ITEM **pitem = menu_items (menu);
-          if (pitem != NULL)
-            {
-              pitem_store = scm_malloc (sizeof (ITEM *) * len);
-              for (i = 0; i < len; i++)
-                pitem_store[i] = pitem[i];
-            }
-          else
-            {
-              len = 0;
-            }
-        }
-
-      // Next, we try to free the menu.  Note that if the menu freeing
-      // is successful, ncurses will modify this menu's items to no
-      // longer be connected to the menu, but, it won't free them.
-
-      int free_attempts = 0;
-    freemenu:
-      retval = free_menu (menu);
-
-      if (retval == E_BAD_ARGUMENT)
-        {
-          if (pitem_store != NULL)
-            free (pitem_store);
-          scm_misc_error ("garbage collection of menu", "bad argument",
-                          SCM_EOL);
-        }
-      else if (retval == E_SYSTEM_ERROR)
-        {
-          if (pitem_store != NULL)
-            free (pitem_store);
-          scm_misc_error ("garbage collection of menu", "system error",
-                          SCM_EOL);
-        }
-      else if (retval == E_POSTED)
-        {
-          // If we get the E_POSTED error, this menu is being garbage
-          // collected without someone having properly called
-          // unpost_menu() first.  We'll try to recover from that
-          // mistake here.
-          if (free_attempts == 0)
-            {
-              unpost_menu (menu);
-              free_attempts++;
-              goto freemenu;
-            }
-          else
-            {
-              if (pitem_store != NULL)
-                free (pitem_store);
-              scm_misc_error ("garbage collection of menu", "posted",
-                              SCM_EOL);
-            }
-        }
-
-      // If we get this far, the menu is now detached from the menu items.
-
-      // Decrease the refcount on these items, and maybe free them.
-      for (i = 0; i < len; i++)
-        {
-          item_release_and_maybe_free (pitem_store[i]);
-        }
-
-      // Free our storage of the ITEM *
-      if (pitem_store != NULL)
-        free (pitem_store);
+      WINDOW *win = scm_foreign_object_ref (x, 3);
+      WINDOW *sub = scm_foreign_object_ref (x, 4);
 
       scm_foreign_object_set_x (x, 0, NULL);
+      scm_foreign_object_set_x (x, 3, NULL);
+      scm_foreign_object_set_x (x, 4, NULL);
+      gucu_defer_free (menu_free_deferred, menu, win, sub);
     }
 
   /* Release the references holding the window and subwindow. */
@@ -484,10 +465,12 @@ gucu_new_menu (SCM items)
   // Step 2: initialize it with C code
 
   // Step 3: create the foreign object
-  fobj =
-    scm_make_foreign_object_3 (menu_fo_type, NULL,
-                               SCM_UNPACK_POINTER (SCM_BOOL_F),
-                               SCM_UNPACK_POINTER (SCM_BOOL_F));
+  {
+    void *vals[5] = { NULL, SCM_UNPACK_POINTER (SCM_BOOL_F),
+      SCM_UNPACK_POINTER (SCM_BOOL_F), NULL, NULL
+    };
+    fobj = scm_make_foreign_object_n (menu_fo_type, 5, vals);
+  }
 
   // Step 4: finish the initialization
   for (i = 0; i < len; i++)
@@ -542,6 +525,9 @@ gucu_new_menu (SCM items)
 void
 gucu_menu_init_type ()
 {
+  /* Items and menus are freed through deferred frees.  */
+  gucu_init_deferred_free ();
+
   item_fo_type = makeFO (u8sym ("item"),
                          scm_list_1 (u8sym ("data")), gc_free_item);
   scm_c_define_gsubr ("item?", 1, 0, 0, gucu_is_item_p);
@@ -549,9 +535,22 @@ gucu_menu_init_type ()
   scm_c_define_gsubr ("new-item", 2, 0, 0, gucu_new_item);
   scm_c_define_gsubr ("%item-refcount", 1, 0, 0, gucu_item_refcount);
 
+  /* The menu foreign object has 5 slots.
+     1. The ncurses MENU * structure, or NULL if the menu has been
+     freed.
+     2. The <window> set by set-menu-win!, or #f.
+     3. The <window> set by set-menu-sub!, or #f.
+     4. The WINDOW * that the menu is a user of as its window, or NULL.
+     5. The WINDOW * that the menu is a user of as its subwindow, or
+     NULL.
+     Slots 4 and 5 are kept apart from slots 2 and 3 because, when the
+     menu is garbage collected, the <window> objects may already have
+     been finalized.  */
   menu_fo_type = makeFO (u8sym ("menu"),
-                         scm_list_3 (u8sym ("menu"), u8sym ("window"),
-                                     u8sym ("subwindow")), gc_free_menu);
+                         scm_list_5 (u8sym ("menu"), u8sym ("window"),
+                                     u8sym ("subwindow"),
+                                     u8sym ("window-ptr"),
+                                     u8sym ("subwindow-ptr")), gc_free_menu);
   scm_c_define_gsubr ("menu?", 1, 0, 0, gucu_is_menu_p);
   scm_c_define_gsubr ("menu=?", 2, 0, 0, gucu_menu_equal_p);
   scm_c_define_gsubr ("new-menu", 1, 0, 0, gucu_new_menu);

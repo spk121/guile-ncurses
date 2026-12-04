@@ -491,6 +491,7 @@ gucu_set_menu_win (SCM menu, SCM win)
 {
   MENU *c_menu;
   WINDOW *c_win;
+  WINDOW *c_old;
   int ret;
 
   SCM_ASSERT (_scm_is_menu (menu), menu, SCM_ARG1, "set-menu-win!");
@@ -498,10 +499,18 @@ gucu_set_menu_win (SCM menu, SCM win)
 
   c_menu = _scm_to_menu (menu);
   c_win = _scm_to_window (win);
+  /* The window this menu was a user of, if any.  */
+  c_old = scm_foreign_object_ref (menu, 3);
 
   ret = set_menu_win (c_menu, c_win);
   if (ret == E_POSTED)
     menu_posted_error ("set-menu-win!");
+
+  /* The menu is now a user of the new window instead of the old one,
+     so neither can be freed while the menu holds it.  */
+  window_retain (c_win);
+  scm_foreign_object_set_x (menu, 3, c_win);
+  window_release (c_old);
 
   /* Protect the window from GC */
   scm_foreign_object_set_x (menu, 1, SCM_UNPACK_POINTER (win));
@@ -515,6 +524,7 @@ gucu_set_menu_sub (SCM menu, SCM win)
 {
   MENU *c_menu;
   WINDOW *c_win;
+  WINDOW *c_old;
   int ret;
 
   SCM_ASSERT (_scm_is_menu (menu), menu, SCM_ARG1, "set-menu-sub!");
@@ -522,10 +532,18 @@ gucu_set_menu_sub (SCM menu, SCM win)
 
   c_menu = _scm_to_menu (menu);
   c_win = _scm_to_window (win);
+  /* The window this menu was a user of, if any.  */
+  c_old = scm_foreign_object_ref (menu, 4);
 
   ret = set_menu_sub (c_menu, c_win);
   if (ret == E_POSTED)
     menu_posted_error ("set-menu-sub!");
+
+  /* The menu is now a user of the new window instead of the old one,
+     so neither can be freed while the menu holds it.  */
+  window_retain (c_win);
+  scm_foreign_object_set_x (menu, 4, c_win);
+  window_release (c_old);
 
   /* Protect the window from GC */
   scm_foreign_object_set_x (menu, 2, SCM_UNPACK_POINTER (win));

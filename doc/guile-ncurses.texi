@@ -3306,6 +3306,13 @@ garbage collected, the window will become unusable.
 
 If errors occur, @code{initscr} throws and error and exits; otherwise,
 a @code{#<window>} referencing @code{stdscr} is returned.
+
+The curses library is not thread-safe, so curses procedures should be
+called from only one thread.  The thread that calls @code{initscr} or
+@code{newterm} is taken to be that thread.  When screens, windows,
+panels, forms, menus and their fields and items are garbage collected,
+the curses memory associated with them is freed later, in that
+thread, between calls to other procedures.
 @end deffn
 
 @deffn Procedure cols
@@ -6174,9 +6181,17 @@ used to draw and move the window.
 Calling @code{delwin} deletes the named window, freeing all memory
 associated with it (it does not actually erase the window's screen
 image).  Subwindows must be deleted before the main window can be
-deleted.
+deleted.  If @var{win} still has subwindows, or is the window or
+subwindow of a form or menu, @code{delwin} throws a @code{misc-error}
+and does not delete @var{win}.
 
 This function is called implicitly if a window is garbage collected.
+When a window that is still used by a subwindow, form or menu is
+garbage collected, its memory is freed once the last of those has been
+freed.
+
+The windows returned by @code{initscr}, @code{stdscr} and
+@code{curscr} belong to the curses library and are never freed.
 @end deffn
 
 

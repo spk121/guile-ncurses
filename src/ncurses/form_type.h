@@ -46,6 +46,8 @@ GUCU_LOCAL int _scm_is_list_of_fields (SCM fields);
 GUCU_LOCAL int _scm_is_list_of_unattached_fields (SCM fields);
 GUCU_LOCAL void gc_free_form (SCM field);
 GUCU_LOCAL void gc_free_field (SCM field);
+GUCU_LOCAL void _scm_free_form (SCM form);
+GUCU_LOCAL void _scm_free_field (SCM field);
 
 GUCU_LOCAL int _scm_is_form (SCM x);
 GUCU_LOCAL FORM *_scm_to_form (SCM x);

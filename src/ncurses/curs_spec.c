@@ -113,12 +113,12 @@ gucu_color_content (SCM s_color)
     return SCM_BOOL_F;
 }
 
-/* Free the C memory of a window */
+/* Free the C memory of a window.  Return #f, without freeing it, if
+   the window is still in use.  */
 SCM
 gucu_delwin (SCM win)
 {
-  free_window (win);
-  return SCM_BOOL_T;
+  return scm_from_bool (free_window (win));
 }
 
 
