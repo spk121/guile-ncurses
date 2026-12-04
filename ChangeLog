@@ -1,3 +1,1613 @@
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Add the latest changes to NEWS
+    
+    * NEWS: Add the libtool version, the names no longer exported,
+    menu-request-name, O_NOCTTY and the manual to release 3.2.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Describe the TYPE_ENUM keyword list as this library handles it
+    
+    The manual repeated the warning of the C library that the list of
+    keywords is not copied, but this library copies the strings, and
+    throws an error for a list that is empty or holds anything else.
+    
+    * doc/guile-ncurses.texi (set-field-type!): Say that the TYPE_ENUM
+    keywords are copied, and which lists are rejected.
+    (ptsmakeraw): Say that the return value is unspecified.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Correct typing errors in the manual
+    
+    * doc/guile-ncurses.texi: Correct typing errors.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Update the copyright years of the manual
+    
+    * doc/guile-ncurses.texi: Add 2015, 2017 and 2026 to the copyright
+    years.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Describe how guile-ncurses-shell starts and ends in the manual
+    
+    guile-ncurses-shell makes a screen on its xterm with newterm and
+    set-term, not with initscr, and keeps it in
+    %guile-ncurses-shell-screen.  On exit it closes the xterm, but it
+    does not call endwin.
+    
+    * doc/guile-ncurses.texi (Interactive sessions and
+    guile-ncurses-shell): Show the code that guile-ncurses-shell runs.
+    Document %guile-ncurses-shell-screen.  Do not say that endwin is
+    called on exit.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Say which menu and form procedures throw errors in the manual
+    
+    Several menu and form procedures were documented as returning an
+    error code, but throw an error instead, and most of them return an
+    unspecified value.
+    
+    * doc/guile-ncurses.texi (set-menu-format!, post-menu, set-menu-win!)
+    (pos-form-cursor, form-driver, move-field, set-field-fore!)
+    (set-field-pad!): Say which errors are thrown and what is returned.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Refer to procedures by their Scheme names in the manual
+    
+    The text of the manual referred to several procedures by names that
+    the library does not define: C names such as wgetch, mvgetch,
+    mvwgetch, wscrl and wmouse-trafo, and Scheme names missing their
+    final "!" or "?", or with their words reversed.
+    
+    * doc/guile-ncurses.texi: Refer to add_wch as a C function.  Use
+    panel-hidden?, post-menu, unpost-menu, post-form, unpost-form,
+    start-color!, cbreak!, getch, scrl, set-item-opts!, item-opts-on!,
+    item-opts-off!, menu-opts-on! and menu-opts-off!.  In the steps for
+    using forms, say form and fields instead of menu.
+    (mouse-trafo): Remove the reference to wmouse-trafo.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Document the exported procedures that the manual left out
+    
+    * doc/guile-ncurses.texi (screen?, screen=?, xchar-equal?)
+    (attr->list, getparent, getsyx, setsyx, mvcur, nooutrefresh)
+    (is-syncok?, mevent?, use-extended-names, stdscr, curscr, item?)
+    (item=?, menu?, menu=?, menu-itemlen, menu-request-name)
+    (menu-request-by-name, field?, set-field-type, form?, form-fields)
+    (free-form, termios-makeraw!, tcgetsid, wcwidth): Document.
+    (free-field): Document the type check.
+    (Miscellaneous procedures): New node, for wcwidth.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Throw out-of-range from menu-request-name for an unknown request
+    
+    menu_request_name returns NULL for a value that is not a request
+    code, and menu-request-name passed it on to scm_from_locale_string,
+    which threw a misc-error about a NULL string pointer.  Throw an
+    out-of-range error, as form-request-name does.
+    
+    * src/ncurses/menu_func.c (gucu_menu_request_name): Throw
+    out-of-range when the request has no name.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Use Guile's O_NOCTTY instead of exporting another
+    
+    (ncurses extra) exported its own O_NOCTTY, which has the same value as
+    Guile's, so a program that used it got a warning that the module
+    overrides a core binding.
+    
+    * src/ncurses/extra.scm: Do not export O_NOCTTY.
+    * doc/guile-ncurses.texi (openpt): Say that O_RDWR and O_NOCTTY are
+    Guile's constants.
+    (O_NOCTTY): Remove.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not export names that are never defined
+    
+    open-curses-port, panel-window, replace-panel!, menu-items and
+    set-menu-items! have been exported since 2016, and O_RDRW, a
+    misspelling of O_RDWR, since 2019, but none of them was ever
+    defined, so using one raised an unbound variable error.  ptsraw was
+    exported if it was defined, which it never was.
+    
+    * src/ncurses/curses.scm: Do not export open-curses-port or ptsraw.
+    * src/ncurses/panel.scm: Do not export panel-window or
+    replace-panel!.
+    * src/ncurses/menu.scm: Do not export menu-items or set-menu-items!.
+    * src/ncurses/extra.scm: Do not export O_RDRW.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Document procedures by the names they are exported as
+    
+    The manual documented several procedures by names that the library
+    does not define: set-form-fields, set-form-opts, set-form-page,
+    set-form-win, set-form-sub, set-max-field, set-new-page and
+    set-menu-pad, which end in "!", inchnstr for inchstr, termattrs for
+    term-attrs, and wtouchln, which the library offers as touchline and
+    untouchline.  It also documented is-meta?, which does not exist, and
+    O_RDWR as a constant of the library, which uses Guile's own.
+    
+    * doc/guile-ncurses.texi (inchstr, term-attrs, untouchline)
+    (set-form-fields!, set-max-field!, set-new-page!, set-form-opts!)
+    (set-form-page!, set-form-win!, set-form-sub!, set-menu-pad!):
+    Document by their exported names.
+    (touchline): Document the optional count.
+    (set-form-fields!): It throws errors instead of returning a code.
+    (set-menu-pad!): Document the character argument.
+    (is-meta?, O_RDWR): Remove.
+    (openpt): Say that O_RDWR is Guile's constant.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Update the README for release 3.2
+    
+    * README: Version 3.2.  Add 2026 to the copyright years.  Say which
+    Guile versions are required.  Correct GUILE_LOAD_PATH.  Mention
+    gucu-vi, and running programs with uninstalled-env.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Set the libtool version of the library to 13:0:0
+    
+    Since release 3.1, functions have been removed from the library
+    (_scm_from_termios and gc_free_termios), and so has a variable
+    (termios_fo_type).  free_window now returns int instead of size_t,
+    and functions have been added for deferred frees and for the records
+    of screens, windows and panels.  Since interfaces were removed and
+    changed, the current version is increased, and the revision and age
+    are reset.
+    
+    * configure.ac (LIBGUILE_NCURSES_INTERFACE): 13:0:0.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Set the version to 3.2
+    
+    * configure.ac (AC_INIT): Version 3.2.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Skip control characters in %strwidth, as u32_strwidth does
+    
+    The previous change made %strwidth return -1 for a string holding a
+    control character, but u32_strwidth skips characters that have no
+    width, so (wcwidth "a\nb") went from 2 to -1.
+    
+    * src/ncurses/extra_func.c (gucu_strwidth): Skip characters that have
+    no width, instead of returning -1.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Rewrap a long line in NEWS
+    
+    * NEWS: Rewrap a line of release 3.2.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Describe the changes of release 3.2 in NEWS
+    
+    * NEWS: Add release 3.2.  Add 2026 to the copyright years.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Update copyright years
+    
+    * src/ncurses/extra_const.c, src/ncurses/extra_type.h: Add 2026.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Make termios-makeraw! work
+    
+    termios-makeraw! named an unbound variable, tgerm, so every call
+    failed.  It also misspelled ISTRIP, and named ISTRIP and IEXTEN,
+    which termios-flag-clear! does not know, so even with the typos
+    fixed it would have left them set.  Use cfmakeraw!, which clears the
+    same flags.
+    
+    * src/ncurses/extra.scm (termios-makeraw!): Call cfmakeraw!.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix termios-csize-set!
+    
+    termios-csize-set! complemented the flags it meant to keep, so it
+    always tried to store a negative number and failed with an
+    out-of-range error.
+    
+    * src/ncurses/extra.scm (termios-csize-set!): Keep the flags outside
+    CSIZE as they are.  Remove an unused variable.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Measure all of a string in %strwidth
+    
+    %strwidth used u32_strwidth, which stops at the first NUL, so a
+    string holding a NUL was measured only up to it.  libunistring's
+    u32_width stops there too, so add up the width of each character.
+    
+    * src/ncurses/extra_func.c (gucu_strwidth): Add up uc_width over
+    every character, without copying the string.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Pass termios flags and speeds at their full width
+    
+    Flags and speeds went through unsigned int.  tcflag_t and speed_t are
+    unsigned int on GNU/Linux, but unsigned long on macOS and the BSDs.
+    Convert them at their own width, and range-check new values against
+    it.
+    
+    * src/ncurses/extra_func.c (gucu_cfgetispeed, gucu_cfgetospeed)
+    (gucu_termios_iflag, gucu_termios_oflag, gucu_termios_cflag)
+    (gucu_termios_lflag): Use scm_from_uintmax.
+    (gucu_cfsetispeed_x, gucu_cfsetospeed_x): Range-check the speed
+    against speed_t.
+    (gucu_termios_iflag_set_x, gucu_termios_oflag_set_x)
+    (gucu_termios_cflag_set_x, gucu_termios_lflag_set_x): Hold the flag
+    in a tcflag_t, and range-check it against tcflag_t.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Include the headers extra_func.c uses
+    
+    extra_func.c calls posix_openpt, grantpt, ptsname, unlockpt and free,
+    and uses bool, but got their declarations only because libguile.h
+    happens to include the headers that declare them.  It also included
+    <assert.h> and <unilbrk.h> without using them.
+    
+    * src/ncurses/extra_func.c: Include <stdbool.h> and <stdlib.h>.  Do
+    not include <assert.h> or <unilbrk.h>.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not leak the descriptor when openpt cannot make a port
+    
+    If scm_fdopen threw an error, the descriptor from posix_openpt was
+    never closed.  Also, the mode string "rw0" worked only because Guile
+    looks for each letter on its own; "r+0" is the documented spelling.
+    
+    * src/ncurses/extra_func.c: Include <unistd.h>.
+    (close_fd): New function.
+    (gucu_openpt): Close the descriptor on a non-local exit from
+    scm_fdopen.  Open the port with mode "r+0".
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Let the garbage collector free termios structs on its own
+    
+    A termios struct comes from scm_gc_malloc, which the collector frees
+    by itself, so the finalizer that freed it explicitly did nothing
+    useful.  The struct holds no pointers, so allocate it as pointerless
+    memory and drop the finalizer.  Without it, the slot can never be
+    NULL, and _scm_from_termios is no longer used.
+    
+    * src/ncurses/extra_type.c (gc_free_termios, _scm_from_termios):
+    Remove.
+    (_scm_is_termios): Do not check for a NULL slot.
+    (_scm_to_termios): Simplify.
+    (gucu_new_termios): Use scm_gc_malloc_pointerless.
+    (gucu_extra_init_type): Make the type without a finalizer.
+    * src/ncurses/extra_type.h (_scm_from_termios): Remove.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Bring the termios declarations in line with the code
+    
+    extra_type.h declared termios_tag and gucu_del_termios, neither of
+    which exists, while termios_fo_type, used only in extra_type.c, was a
+    global with no declaration.  extra_func.h declared gucu_tcgetsid even
+    where it is not defined.
+    
+    * src/ncurses/extra_type.h (termios_tag, gucu_del_termios): Remove.
+    * src/ncurses/extra_type.c (termios_fo_type, gc_free_termios): Make
+    static.
+    * src/ncurses/extra_func.h (gucu_tcgetsid): Declare only if
+    HAVE_TCGETSID.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Build cfmakeraw! on systems without cfmakeraw
+    
+    cfmakeraw is not in POSIX, and configure checks for it, but it was
+    called whether or not it was found.  Without it, set the same flags
+    by hand, as ptsmakeraw already did, along with the VMIN and VTIME
+    values that cfmakeraw sets on GNU systems.
+    
+    * src/ncurses/extra_func.c (set_raw_flags): New function, from the
+    flag settings in gucu_ptsmakeraw.
+    (gucu_cfmakeraw_x): Use set_raw_flags when cfmakeraw is missing.
+    (gucu_ptsmakeraw): Use set_raw_flags.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not define ONLCR and ONLRET without checking for them
+    
+    ONLCR and ONLRET were defined a second time, after the blocks that
+    define them only when the system declares them, so the build failed
+    on a system lacking either one.
+    
+    * src/ncurses/extra_const.c (gucu_extra_init_const): Remove the
+    unguarded definitions of ONLCR and ONLRET.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Return an unspecified value from ptsmakeraw
+    
+    ptsmakeraw returned SCM_UNDEFINED, which marks a missing value inside
+    libguile and must never be handed to Scheme code.
+    
+    * src/ncurses/extra_func.c (gucu_ptsmakeraw): Return SCM_UNSPECIFIED.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    gucu-vi: add the vi a and A commands
+    
+    Outside insert mode the cursor must be on a character, so 'i' could
+    not reach the end of a line.  As in POSIX vi, 'a' enters insert mode
+    after the cursor and 'A' at the end of the line.
+    
+    * tools/gucu-vi (handle-normal-key!): Handle 'a' and 'A'.
+    (usage): List them.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    shell: only kill xterm from the process that started it
+    
+    kill_xterm is registered with atexit, and a child forked by the Guile
+    shell inherits it, so a child that exits would kill the xterm out from
+    under the shell.  Record which process started xterm, and kill it
+    only from that process.
+    
+    * tools/shell.c (xterm_owner_pid): New variable.
+    (kill_xterm): Do nothing in other processes.
+    (main): Set xterm_owner_pid.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    gucu-vi: only examine the visible part of a line when drawing
+    
+    The screen was redrawn by expanding the tabs in each whole line and
+    then cutting it to the screen width, which builds a list of every
+    character in the line on each keystroke.  Very long lines made the
+    editor slow.
+    
+    * tools/gucu-vi (expand-tabs): Remove.
+    (visible-text): New function.  Expand tabs in only the part of a line
+    that fits on the screen.
+    (render!): Use it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    gucu-vi: keep a file holding one empty line when saving
+    
+    An empty file and a file holding one empty line both load as one
+    empty line, and both were saved as an empty file, so writing a file
+    that held "\n" truncated it.  Remember whether the file had no lines,
+    and write an empty file only if it did and the buffer is unchanged.
+    
+    * tools/gucu-vi (<editor-state>): Add an empty-file? field.
+    (make-initial-state): Start with no lines.
+    (load-file!): Note whether the file had any lines.
+    (save-file!): Write an empty file only for an unchanged buffer that
+    stands for a file with no lines.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Show tabs as four spaces in gucu-vi, and do not insert controls
+    
+    gucu-vi drew a tab with addstr, which moves to the next tab stop of
+    the window, but placed the cursor as if each character took one
+    column.  A tab is now shown as four spaces, and the cursor is placed
+    accordingly.  Typing a control character in insert mode inserted it
+    into the text.  The C0 and C1 control characters are now ignored,
+    except tab; line endings already start a new line.
+    
+    * tools/gucu-vi (tab-width): new variable
+      (char-display-width, expand-tabs, display-column)
+      (insertable-char?): new functions
+      (render!): show tabs as spaces, and place the cursor at the screen
+      column of its character
+      (handle-insert-key!): insert only characters that are not control
+      characters, except tab
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix errors in guile-ncurses-shell
+    
+    openpty was given a termios structure and a window size that were
+    never initialized, and set them on the new pseudo-terminal.  The
+    results of asprintf were not checked.  When xterm could not be run,
+    the child process returned into the code of the parent, and continued
+    as a second shell.  The characters given to isdigit and isalnum could
+    be negative.  scm_shell does not return, so the code after it, which
+    was meant to terminate the xterm, never ran.
+    
+    * tools/shell.c (is_unix98_pty, is_bsd_pty, is_cygwin_tty)
+      (is_cygwin_pty): convert characters to unsigned char for isdigit and
+      isalnum
+      (open_terminal): check the results of asprintf; flush stdout before
+      running xterm, and exit the child process if xterm cannot be run;
+      correct "Attempting"
+      (xterm_pid): new variable
+      (kill_xterm): new function
+      (inner_main): give openpty no termios structure or window size;
+      terminate the xterm with kill_xterm at exit, since scm_shell does
+      not return; correct the help; add 2026 to the copyright years in
+      the version
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix posix-explorer running twice, and errors in its user information
+    
+    posix-explorer is started with "guile -e main", but the script also
+    called main itself, so main ran twice: --version and --help were
+    printed twice, and leaving the main menu started it again.  The user
+    information menu failed when getlogin returned #f, as it does when
+    there is no login name, and it gave the information of the real user
+    as that of the effective user.  The microseconds of the time of day
+    were not padded with zeros.  The script name was not quoted.
+    
+    * tools/posix-explorer: quote $0; do not call main, which "guile -e
+      main" calls; use (ice-9 format)
+      (get-time-entries): pad the microseconds to six digits
+      (get-user-information-entries): show "(none)" when there is no login
+      name; give the effective user's information from euid-pw
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix TAB, mouse events and help in ncurses-keyboard-test
+    
+    getch returns characters for ordinary keys, but ncurses-keyboard-test
+    compared them with the integers 9 and 3, so TAB did not toggle the
+    interpretation of function keys, and the check for Ctrl-C never
+    matched.  A mouse event failed when getmouse returned #f, and a
+    modifier key was reported instead of the button, without ending the
+    line.  The help used an old name of the program, the version gave the
+    wrong license and copyright, and bugs were to be reported to a
+    personal address.  The script name was not quoted.
+    
+    * tools/ncurses-keyboard-test: quote $0
+      (main): give the program's name and options in the help, the bug
+      report address of the package, and the license and copyright of the
+      file in the version; correct "terminfo"
+      (go): compare with #\tab and #\x03; ignore a mouse event when
+      getmouse returns #f; show the modifiers and then the button, and
+      always end the line
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Distribute gucu-vi
+    
+    The gucu-vi example was not in the distribution.  It is now
+    distributed, but not installed.
+    
+    * tools/Makefile.am (EXTRA_DIST): add gucu-vi
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix the paths set by uninstalled-env
+    
+    uninstalled-env did not let Guile find the modules of Guile-Ncurses in
+    a build tree that is not the source tree, because it put the build
+    tree in GUILE_LOAD_PATH, but the Scheme files are in the source tree.
+    In any build tree, it put the top of the build tree in
+    GUILE_LOAD_COMPILED_PATH, instead of its src directory, so the
+    compiled modules were not found.  When GUILE_LOAD_PATH was already
+    set, it added the top of the source tree instead of its src
+    directory.  guile-ncurses-shell, in the build tree, was not added to
+    PATH.
+    
+    * tools/uninstalled-env.in (prepend): new function
+      (GUILE_LOAD_PATH): add the src directory of the source tree
+      (GUILE_LOAD_COMPILED_PATH): add the src directory of the build tree
+      (LTDL_LIBRARY_PATH, DYLD_LIBRARY_PATH): add with prepend
+      (PATH): also add the tools directory of the build tree
+      update the comments
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Run gucu-vi with the guile found in PATH
+    
+    gucu-vi was not executable, and its first line ran /usr/bin/guile,
+    which is not where Guile is installed on many systems.  It now starts
+    like the other scripts in tools, which run guile from PATH.
+    
+    * tools/gucu-vi: make executable, and run guile from PATH through sh
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix the cursor and messages shown by gucu-vi
+    
+    In command mode, the cursor stayed in the text, instead of following
+    the command being typed.  On a long line, which is cut at the edge of
+    the window, the cursor could be put past the edge, where move fails.
+    On a window narrower than the cursor position in the status line,
+    taking the left part of the status line failed.  After gg, the "g"
+    typed first was still shown.
+    
+    * tools/gucu-vi (render!): put the cursor after the command in command
+      mode, and at most on the last column
+      (max-left): do not let it be negative
+      (handle-normal-key!): clear the message after gg
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Treat DEL as backspace in gucu-vi
+    
+    getch returns the DEL character, not the integer 127, so the check for
+    127 never matched, and on terminals whose backspace key is not mapped
+    to KEY_BACKSPACE, DEL was inserted into the text instead of deleting.
+    
+    * tools/gucu-vi (handle-insert-key!, handle-command-key!): check for
+      #\del instead of 127
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Keep the cursor of gucu-vi on a character in normal mode
+    
+    In normal mode, the cursor of gucu-vi could move just past the end of
+    the line, as in insert mode, and x there joined the next line to the
+    current one.  In vi, the cursor stays on a character in normal mode,
+    and x deletes only within the line.
+    
+    * tools/gucu-vi (normalize-cursor!): outside insert mode, keep the
+      cursor on the last character at most
+      (delete-forward!): do nothing at the end of the line, instead of
+      joining the next line
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix reading and writing files in gucu-vi
+    
+    gucu-vi kept the newline at the end of each line that it read, and
+    then wrote a newline between lines, so saving a file doubled its
+    newlines, and showed the newlines in the text.  It also did not end
+    the last line with a newline.  When a file could not be written, the
+    error was not caught, so gucu-vi exited, losing the text; :wq also
+    quit when the file was not written, and ":w FILE" renamed the buffer
+    even when FILE was not written.  The message that a file is new was
+    always replaced by another message.
+    
+    * tools/gucu-vi (load-file!): read lines without their newlines; say
+      whether the file was loaded, is new, or could not be read
+      (save-file!): end each line with a newline, and write an empty
+      buffer as an empty file; show the error when the file cannot be
+      written, and return whether it was written
+      (handle-command!): quit for :wq and :x only when the file was
+      written; for ":w FILE", rename the buffer only when FILE was
+      written; leave the message about the file to load-file! for :e and
+      :e!
+      (vi-main): keep the message from loading the file
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Remove build_aux/.gitignore
+    
+    build_aux/.gitignore only listed useless-if-before-free and
+    vc-list-files, which were installed by Gnulib, and are no longer used.
+    The auxiliary files that autoreconf installs are already ignored by
+    the top-level .gitignore.
+    
+    * build_aux/.gitignore: remove
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Ignore only the generated macros in m4
+    
+    m4/.gitignore listed the Gettext and Gnulib macros, which are no longer
+    used, and guile.m4, which is in the repository, but not pkg.m4, which
+    aclocal installs.  It now lists the macros that autoreconf installs.
+    
+    * m4/.gitignore: list only libtool.m4, ltoptions.m4, ltsugar.m4,
+      ltversion.m4, lt~obsolete.m4 and pkg.m4
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Link libunistring in narrow builds, and explain a missing ncursesw
+    
+    Narrow builds also use libunistring, but configure only looked for it
+    in wide builds, so they linked because libguile happens to be linked
+    with it.  configure now looks for it in all builds.
+    
+    When the ncursesw library is not found, the error now says that
+    Guile-Ncurses may build with the standard ncurses library, and how.
+    
+    * configure.ac (AC_SEARCH_LIBS for u32_strconv_from_locale): search
+      in narrow builds too
+      (AC_SEARCH_LIBS for ncursesw): suggest building with the standard,
+      non-wide-character ncurses library
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Remove support for Guile versions without UCS-4 characters
+    
+    Guile-Ncurses requires Guile 2.2 or 3.0, whose characters are always
+    Unicode code points, but it still had code for Guile 1.6 and 1.8,
+    whose characters are bytes.  The code is removed, and the code for
+    UCS-4 characters is kept unconditionally.  %ucs4-chars remains, and is
+    always true, as documented.  wcwidth is now always exported, since
+    %strwidth is always defined.
+    
+    * configure.ac: do not check whether Guile has UCS-4 characters
+      (UCS4): remove conditional
+      check for uniconv.h unconditionally
+      (AC_CHECK_FUNCS): do not check for wcwidth, which is no longer used
+    * src/ncurses/gucuconfig.h (GUILE_CHARS_ARE_UCS4): remove
+    * src/ncurses/curs_const.c (gucu_init_constant)
+    * src/ncurses/curs_port.c (port_read, port_write)
+    * src/ncurses/curs_spec.c: include unistr.h unconditionally
+    * src/ncurses/extra_func.c (gucu_strwidth, gucu_extra_init_function)
+    * src/ncurses/type.c (_scm_xchar_from_cchar, _scm_xchar_from_chtype)
+      (_scm_schar_from_char, _scm_schar_from_wchar, _scm_xchar_to_cchar)
+      (_scm_xchar_to_chtype, _scm_schar_to_wchar, _scm_schar_to_char)
+    * src/ncurses/unicode.c, src/ncurses/unicode.h: remove the code for
+      Guile without UCS-4 characters
+    * src/ncurses/curses.scm: do not use (ice-9 syncase) for Guile 1.8
+      (xchar-equal?): remove the comment about Guile 1.6 and 1.8
+    * src/ncurses/extra.scm (wcwidth): export unconditionally
+    * test/Makefile.am (TESTS): do not depend on UCS4 for the wide tests
+    * test/curs_test_setup.scm: do not test %ucs4-chars
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not build the DVI manual in distcheck
+    
+    "make distcheck" built the DVI manual, which needs TeX, so it failed
+    where TeX is not installed.  It now builds the Info manual instead.
+    AM_DISTCHECK_DVI_TARGET needs Automake 1.16.4.
+    
+    * Makefile.am (AM_DISTCHECK_DVI_TARGET): new, set to info
+    * configure.ac (AM_INIT_AUTOMAKE): require Automake 1.16.4
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not list the DVI manual in CLEANFILES
+    
+    Automake already removes the DVI, PDF, PostScript and HTML manuals in
+    "make clean".
+    
+    * doc/Makefile.am (CLEANFILES): remove
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Remove the Makefiles of the m4 and build_aux directories
+    
+    The Makefiles of the m4 and build_aux directories only listed files to
+    distribute.  Automake already distributes the macros used by
+    aclocal.m4 and the auxiliary files, including config.rpath, so the
+    distribution is unchanged without them.
+    
+    * m4/Makefile.am, build_aux/Makefile.am: remove
+    * Makefile.am (SUBDIRS): remove m4 and build_aux
+    * configure.ac (AC_CONFIG_FILES): remove m4/Makefile and
+      build_aux/Makefile
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Run and distribute the set-field-fore! test
+    
+    form_field_attributes_set_field_fore.scm was added with the other
+    form field attribute tests, but was not listed in test/Makefile.am,
+    so it was never run or distributed.
+    
+    * test/Makefile.am (NARROWTESTS): add
+      form_field_attributes_set_field_fore.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Install compiled modules after their sources
+    
+    The compiled modules could be installed before their source files.
+    Guile then finds the compiled modules older than the sources, and
+    ignores them.  The installation of the compiled modules now depends
+    on that of the sources, in the way recommended by the Guile manual.
+    Also, compiling a module is now shown as GEN in silent builds.
+    
+    * src/ncurses/Makefile.am (guile_install_go_files): new variable
+      ($(guile_install_go_files)): depend on install-dist_pkgguilesiteDATA
+      (.scm.go): use AM_V_GEN
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Give the compiler warning options in CFLAGS, not CPPFLAGS
+    
+    The warning options of --enable-warnings are compiler options, not
+    preprocessor options, but were added to the CPPFLAGS of the library
+    and of guile-ncurses-shell.  The library's flags were also given per
+    target, which renames its object files, although it is the only
+    target in its directory.
+    
+    * src/ncurses/Makefile.am (libguile_ncurses_la_CPPFLAGS): rename to
+      AM_CPPFLAGS
+      (AM_CFLAGS): new, with the warning options
+    * tools/Makefile.am (AM_CFLAGS): new, with the warning options, which
+      were in AM_CPPFLAGS
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Link each program only with the libraries it needs
+    
+    The curses libraries found by configure were left in LIBS, so every
+    program was linked with them, and tools/Makefile.am cleared LIBS to
+    keep them out of guile-ncurses-shell, which also dropped any LIBS
+    given by the user.  The Guile libraries were given in LDFLAGS instead
+    of LIBADD and LDADD, which puts them before the objects that need
+    them.  guile-ncurses-shell was always linked with -lutil, which does
+    not exist on some systems.  tools/Makefile.am also added an include
+    directory that does not exist and defined LOCALEDIR, which is not
+    used.
+    
+    The curses libraries are now moved from LIBS to CURSES_LIBS after
+    they have been checked, and libguile-ncurses is linked with them.
+    configure looks for the library that has openpty, and puts it in
+    UTIL_LIBS for guile-ncurses-shell.
+    
+    * configure.ac (gucu_save_LIBS): new variable
+      (CURSES_LIBS): new substitution, of the curses libraries found
+      (UTIL_LIBS): new substitution, of the library that has openpty
+      (LIBS): restore after checking the curses libraries and openpty
+    * src/ncurses/Makefile.am (libguile_ncurses_la_LDFLAGS): remove
+      GUILE_LDFLAGS
+      (libguile_ncurses_la_LIBADD): new
+    * tools/Makefile.am (AM_CPPFLAGS): remove -I $(top_builddir)/lib and
+      LOCALEDIR
+      (LIBS): do not clear
+      (LDADD): use UTIL_LIBS instead of -lutil, and GUILE_LTLIBS instead
+      of GUILE_LDFLAGS
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix messages and small problems in configure.ac
+    
+    The help for --with-gnu-filesystem-hierarchy misspelled "Hierarchy".
+    When the ncursesw library was not found, the error said that
+    --with-ncursesw was given, although that is the default, and did not
+    say how to build without it.  When infocmp could not find xterm, its
+    error was shown in the output of configure.
+    
+    * configure.ac (guile_effective_version): use $(...) instead of
+      backquotes
+      (--with-gnu-filesystem-hierarchy): correct the spelling of
+      "Hierarchy" in its help and in comments
+      (AC_SEARCH_LIBS for ncursesw): explain that the library was not
+      found, and suggest --without-ncursesw
+      (AC_CHECK_DECLS for IXANY): indent like the other checks
+      (havexterm): hide the errors of infocmp, and indent with spaces
+      (AC_MSG_WARN, AC_MSG_NOTICE): quote with apostrophes, not backquotes
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Remove unused configure checks
+    
+    Nothing uses the sizes of void * and wint_t, or whether setupterm is
+    available.  guilesitedir was substituted a second time after
+    AC_OUTPUT, where it has no effect.
+    
+    * configure.ac: do not check the sizes of void * and wint_t
+      (AC_CHECK_FUNCS): do not check for setupterm
+      (AC_SUBST): remove the substitution of guilesitedir after AC_OUTPUT
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Check the curses types and constants once, with standard macros
+    
+    The sizes of chtype and attr_t, and the BUTTON5_PRESSED, KEY_EVENT
+    and O_MOUSE_MENU constants, were checked by the same code given three
+    times, once for each possible curses header.  The constants were
+    checked with AX_CHECK_DEFINE, and then defined by AC_DEFINE calls and
+    AM_CONDITIONALs that were not quoted.  The conditionals were not
+    used.
+    
+    The checks are now given once, in a macro called with the curses and
+    menu headers that were found, and the constants are checked with
+    AC_CHECK_DECL.  config.h is unchanged.
+    
+    * configure.ac (GUCU_CHECK_CURSES_TYPES): new macro
+      call it instead of repeating the checks for each curses header
+      (HAVE_BUTTON5, HAVE_KEY_EVENT, HAVE_O_MOUSE_MENU): remove the unused
+      conditionals
+    * m4/ax_check_define.m4: remove
+    * m4/Makefile.am (EXTRA_DIST): remove ax_check_define.m4
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Tidy the initialization in configure.ac
+    
+    AC_CONFIG_SRCDIR named config.h.in, which is generated by autoheader,
+    instead of a source file.  AC_USE_SYSTEM_EXTENSIONS takes no
+    arguments, so its argument was ignored; it defines _GNU_SOURCE
+    anyway.  AC_PREREQ is best given before AC_INIT.  AM_INIT_AUTOMAKE
+    already calls AC_PROG_INSTALL and AC_PROG_MKDIR_P.
+    
+    * configure.ac: call AC_PREREQ before AC_INIT
+      (AC_USE_SYSTEM_EXTENSIONS): remove the ignored argument
+      (AC_CONFIG_SRCDIR): name src/ncurses/curs_main.c
+      (AC_PROG_INSTALL, AC_PROG_MKDIR_P): remove
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Remove the repeated search for the ncurses library
+    
+    The search for the ncursesw or ncurses library, and the WIDE
+    conditional, were given twice in configure.ac.  The second copy did
+    nothing, because with_ncursesw was no longer 'check' by then.
+    
+    * configure.ac: remove the second search for the ncurses library and
+      the second definition of the WIDE conditional
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    End the license line of guile-ncurses-shell --version
+    
+    The license line of the --version message had no newline, so it ran
+    into the following line.
+    
+    * tools/shell.c (inner_main): end the license line of the --version
+      message with a newline
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Update copyright years in guile-ncurses-shell --version
+    
+    The --version message gave fewer copyright years than the file header.
+    Give the same years, which are those in which the file was modified.
+    
+    * tools/shell.c (inner_main): give the copyright years of the file header in
+      the --version message
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Update copyright years
+    
+    Add the years in which each file was modified, according to the git
+    history, to its copyright notice.  Renames that did not change a file,
+    and whitespace-only changes, are not counted.  Replace 2027 in
+    form_type.c, a typo for 2026.
+    
+    * src/ncurses/curs_func.c: add year 2013
+    * src/ncurses/curs_port.c: add year 2026
+    * src/ncurses/curs_port.h: add year 2016
+    * src/ncurses/curs_spec.c: add year 2026
+    * src/ncurses/curses.scm: add years 2019, 2026
+    * src/ncurses/extra.scm: add year 2014
+    * src/ncurses/extra_func.h: add years 2011, 2016, 2026
+    * src/ncurses/extra_type.h: add year 2011
+    * src/ncurses/form_func.c: add year 2026
+    * src/ncurses/form_func.h: add year 2016
+    * src/ncurses/form_spec.c: add years 2016, 2026
+    * src/ncurses/form_spec.h: add year 2016
+    * src/ncurses/form_type.c: add year 2026 and remove 2027
+    * src/ncurses/form_type.h: add years 2011, 2026
+    * src/ncurses/menu_func.c: add year 2026
+    * src/ncurses/panel_func.c: add year 2016
+    * src/ncurses/panel_func.h: add year 2016
+    * src/ncurses/panel_main.c: add year 2016
+    * src/ncurses/panel_type.c: add year 2026
+    * src/ncurses/type.c: add year 2026
+    * src/ncurses/type.h: add year 2026
+    * src/ncurses/unicode.c: add years 2014, 2016
+    * test/menu_attributes_defaults.scm: add year 2016
+    * test/menu_gc_refcount.scm: add year 2026
+    * tools/shell.c: add years 2011, 2013
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Count panels with asyncs blocked in panel_delscreen_hidden
+    
+    The test waited for only some of its collected panels to be freed, so
+    deferred frees of the others could run between the counts taken
+    before and after del-panel!, and make the test fail although deletion
+    was correct.  Also, the count before del-panel! was bound with let, so
+    it could be taken before waiting for the collected panels.
+    
+    * test/panel_delscreen_hidden.scm: take the counts before and after
+      del-panel! with asyncs blocked, after waiting for collected panels
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Delete hidden panels when their screen is deleted
+    
+    Before calling delscreen, the panels of the screen were deleted by
+    walking ncurses's stack of panels for the screen.  A hidden panel is
+    not in that stack, so it was leaked.
+    
+    The panels made by make-panel! are now recorded with the screen of
+    their window, and delscreen deletes all of the recorded panels of the
+    screen.  Deleting a panel by del-panel!, or by freeing its window,
+    removes its record.  A hidden %panel-count primitive returns the number
+    of recorded panels, for tests.
+    
+    * src/ncurses/type.c (panel_record, panel_records): new
+      (gucu_panel_created, gucu_panel_delete, gucu_panel_count): new
+      functions
+      (screen_delete_panels): delete the recorded panels of the screen,
+      instead of the panels in its stack
+      (screen_forget): pass the screen's serial number
+      (window_free_now): delete the panel with gucu_panel_delete
+    * src/ncurses/type.h (gucu_panel_created, gucu_panel_delete)
+      (gucu_panel_count): declare
+    * src/ncurses/panel_type.c (free_panel): delete the panel with
+      gucu_panel_delete
+      (gucu_make_panel_x): record the panel
+      (gucu_panel_init_type): define %panel-count
+    * test/panel_delscreen_hidden.scm: new test
+    * test/Makefile.am (NARROWTESTS): add panel_delscreen_hidden.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Make the delscreen GC tests count only form and menu frees
+    
+    form_delscreen_posted and menu_delscreen_posted waited for five
+    deferred frees, but those could be frees of the windows, fields or
+    items, so the test could pass without any form or menu being freed
+    after delscreen.  Also, the list of discarded forms or menus was never
+    read after it was made, so a compiler could let it be collected
+    before delscreen.
+    
+    The tests now keep the windows and the fields or items until the end,
+    so that the deferred frees that run are those of the forms or menus,
+    and read the list after counting the frees run.
+    
+    * test/form_delscreen_posted.scm (make-posted-form): also return the
+      field and windows
+      (automake-test): keep them, and read the list of forms after counting
+      the frees run
+    * test/menu_delscreen_posted.scm (make-posted-menu): also return the
+      items and windows
+      (automake-test): keep them, and read the list of menus after counting
+      the frees run
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Keep the discarded forms and menus until delscreen in tests
+    
+    form_delscreen_posted and menu_delscreen_posted discarded their forms
+    and menus before calling delscreen.  If the collector freed them then,
+    delscreen ran their frees before the test counted the frees run after
+    it, so the test could time out on a correct build, without testing
+    the frees that run after delscreen.
+    
+    * test/form_delscreen_posted.scm: keep the discarded forms until the
+      screen is deleted and the frees run are counted
+    * test/menu_delscreen_posted.scm: likewise, for menus
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Put derived windows on the screen of their original
+    
+    ncurses puts a subwindow, or a duplicate made by dupwin, on the screen
+    of the window it was made from, not on the current screen.  But the
+    <window> and the owner record of a new window noted the current
+    screen, so a subwindow or duplicate made while another screen was
+    current stayed a window after delscreen freed it.
+    
+    * src/ncurses/type.c (window_register): take the screen
+      (window_screen_serial_from, window_make): new functions
+      (_scm_from_window_full): note the screen of the parent, if any
+      (_scm_from_new_window_full): likewise, for the owner record too
+      (_scm_from_new_window_like): new function
+    * src/ncurses/type.h (_scm_from_new_window_like): declare
+    * src/ncurses/curs_func.c (gucu_dupwin): put the duplicate on the
+      screen of the original
+    * test/curs_screen_delscreen_windows.scm: also check subwindows and
+      duplicates made from the deleted screen's windows while another
+      screen was current
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Document forms and menus posted on a deleted screen
+    
+    * doc/guile-ncurses.texi (delscreen): a form or menu still posted on
+      the windows of a deleted screen is leaked when it is freed; one
+      drawn in the screen's stdscr must be unposted first
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Refer to the windows of forms and menus by owner record
+    
+    Forms and menus recorded the windows they use by their WINDOW *, and
+    looked up the owner record by address when releasing them.  Once
+    delscreen had freed a form's windows, a new window could be allocated
+    at the same address, and freeing the old form then released the new
+    window, which delwin would free while its own form still used it.
+    Freeing a form or menu that was still posted when delscreen freed its
+    windows also unposted it, writing to the freed windows.
+    
+    Forms, menus and subwindows now hold the owner record of their window.
+    window_retain returns it, and window_release takes it.  When delscreen
+    frees a window that a form or menu still uses, its record is removed
+    from the list, so that a new window at the same address gets a record
+    of its own, but it is kept, marked as freed, until its last user
+    releases it.  A form or menu that is still posted on freed windows is
+    leaked, with its fields or items, instead of being unposted.
+    
+    * src/ncurses/type.h (window_owner): declare the type
+      (window_retain): return the owner record
+      (window_release): take the owner record
+      (window_freed): declare
+    * src/ncurses/type.c (window_owner): new field freed; parent is now
+      the owner record of the parent window
+      (window_register): set them
+      (window_destroy): release the parent by its owner record
+      (window_retain): return the owner record
+      (window_release): take the owner record; free a record whose window
+      delscreen freed once it has no users
+      (window_freed): new function
+      (window_owners_forget_screen): release parents by their records; keep
+      the records of windows still in use, marked as freed
+    * src/ncurses/form_func.c (gucu_set_form_sub_x, gucu_set_form_win_x):
+      store the owner record of the window
+    * src/ncurses/menu_func.c (gucu_set_menu_win, gucu_set_menu_sub):
+      likewise
+    * src/ncurses/form_type.c (form_free_now): take owner records; leak a
+      posted form whose windows delscreen freed instead of unposting it
+      (form_free_deferred, gc_free_form): pass owner records
+      (gucu_form_init_type): update the description of the slots
+    * src/ncurses/menu_type.c (menu_free_deferred): take owner records; leak
+      a posted menu whose windows delscreen freed instead of unposting it
+      (gc_free_menu): pass owner records
+      (gucu_menu_init_type): update the description of the slots
+    * test/form_delscreen_posted.scm: new test
+    * test/form_delscreen_reused_window.scm: new test
+    * test/menu_delscreen_posted.scm: new test
+    * test/Makefile.am (NARROWTESTS): add them
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Invalidate the windows of a screen when it is deleted
+    
+    ncurses's delscreen frees every window of the screen, including the
+    windows created by newwin and the like, and the screen's own stdscr.
+    The <window> objects for those windows still held their WINDOW *, so
+    using one after delscreen touched freed memory, and delwin or the
+    garbage collector freed it a second time.
+    
+    Each screen made by initscr or newterm now gets a serial number that
+    is never reused, and set-term switches the current one.  Each <window>
+    and each window owner record notes the screen that was current when it
+    was made.  Before calling delscreen, the pending deferred frees are
+    run while the windows are still valid, the panels of the screen are
+    deleted, and the owner records of its windows are dropped.
+    Afterwards, window? returns #f for a window of the deleted screen, so
+    procedures that expect a window raise wrong-type-arg, and a deferred
+    free of such a window does nothing.
+    
+    The window finalizer clears the user pointer of the window's panel.
+    It now does so only while the screen is live, holding a lock that
+    delscreen takes to remove the screen, so that it cannot write to a
+    panel that delscreen has deleted.
+    
+    * src/ncurses/type.c (run_pending_frees): new function, from
+      gucu_run_pending_frees, with an option to run outside the curses
+      thread
+      (gucu_run_pending_frees): use it
+      (screen_record, screen_lock, screen_records, next_screen_serial)
+      (current_screen_serial): new
+      (screen_record_find, screen_serial_live_locked, screen_serial_live)
+      (gucu_screen_created, gucu_screen_selected, screen_delete_panels)
+      (screen_forget): new functions
+      (screen_free_now): call screen_forget before delscreen
+      (window_owner): new field screen
+      (window_register): set it
+      (window_owners_forget_screen, window_screen_serial): new functions
+      (_scm_is_window): false for a window of a deleted screen
+      (_scm_from_window_full): record the current screen in the new fifth
+      slot
+      (window_free_now): do nothing for a window of a deleted screen
+      (gc_free_window): pass the screen; clear the panel's user pointer only
+      while the screen is live
+      (free_window): pass the screen
+      (gucu_init_type): add the screen slot to <window>
+    * src/ncurses/type.h (gucu_screen_created, gucu_screen_selected):
+      declare
+    * src/ncurses/curs_func.c (gucu_initscr): record the screen of the
+      first call
+      (gucu_set_term): note the new current screen
+    * src/ncurses/curs_port.c (gucu_newterm): record the new screen
+    * src/ncurses/curses.scm (delscreen): document that the windows are
+      freed
+    * doc/guile-ncurses.texi (delscreen): likewise
+    * test/curs_screen_delscreen_windows.scm: new test
+    * test/Makefile.am (NARROWTESTS): add curs_screen_delscreen_windows.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Test instr with combining characters
+    
+    In the wide build, a character cell can hold combining characters as
+    well as its base character, so instr can return more characters than
+    the window has columns.  The existing instr tests use only ASCII, so
+    they would not notice if instr cut such a line short.
+    
+    * test/curs_instr_combining_unicode.scm: new test
+    * test/Makefile.am (WIDETESTS): add curs_instr_combining_unicode.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Use scm_malloc where malloc's result was not checked
+    
+    new-form, new-menu, set-form-fields!, %strwidth and ungetmouse used
+    the result of malloc without checking it, so running out of memory
+    crashed the program instead of raising an error.  scm_malloc throws
+    out-of-memory instead of returning NULL.
+    
+    new-form and new-menu now make their foreign object before allocating
+    the array, so that the array isn't leaked if that throws.
+    _scm_to_mevent leaked its MEVENT when a conversion threw, for example
+    for an out-of-range member or a list of fewer than five members, so
+    it now converts the members before allocating.
+    
+    * src/ncurses/form_type.c (gucu_new_form): make the foreign object
+      first, then allocate the field array with scm_malloc
+      (gucu_set_form_fields_x): allocate the field array with scm_malloc
+    * src/ncurses/menu_type.c (gucu_new_menu): make the foreign object
+      first, then allocate the item array with scm_malloc
+    * src/ncurses/extra_func.c (gucu_strwidth): use scm_malloc
+    * src/ncurses/type.c (_scm_to_mevent): convert the members, then
+      allocate with scm_malloc
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix a buffer overflow and a leak in instr
+    
+    In the narrow build, %winnstr allocated N + 1 bytes but asked winnstr
+    for N + 1 characters, and winnstr also stores a terminating null, so
+    it wrote one byte past the end of the buffer whenever the rest of the
+    line held more than N characters.  In the wide build, the buffer was
+    never freed, leaking it on every call.  Both builds aborted the
+    program if ncurses failed.
+    
+    N is now limited to what ncurses can return, the rest of the line,
+    which also keeps the buffer size from overflowing for a large N.  In
+    the wide build, a character cell can hold up to CCHARW_MAX wide
+    characters, so the limit, and the length returned for an N of -1,
+    allows for that.  An N below -1 is rejected.
+    
+    * src/ncurses/curs_spec.c (gucu_winnstr): limit N to the rest of the
+      line; reject N below -1; pass winnstr the number of characters, not
+      the buffer size; free the buffer in both builds, with dynwind;
+      terminate the string at the length ncurses returns; return #f
+      instead of aborting when ncurses fails
+    * src/ncurses/curses.scm (instr): document N of -1 and the #f return
+    * doc/guile-ncurses.texi (instr): likewise
+    * test/curs_instr_bounds.scm: new test
+    * test/Makefile.am (NARROWTESTS): add curs_instr_bounds.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Type characters, not key codes, in form_field_type_enum
+    
+    The test passed integers to form-driver.  In a wide build those are
+    sent to form_driver_w as key codes, so nothing was typed, the field
+    stayed empty, and every value validated: the test failed because
+    "zzz" was accepted.  Characters are typed as text in both narrow and
+    wide builds.
+    
+    * test/form_field_type_enum.scm (type-in): pass characters to
+      form-driver
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Move pending frees when the curses thread changes
+    
+    When initscr or newterm was called in a thread other than the one that
+    loaded the library, frees that were already scheduled stayed scheduled
+    in the old thread, where they could run at the same time as curses
+    calls in the new thread.  Also, since the async was marked as
+    scheduled, frees deferred afterwards did not notify the new thread.
+    
+    Setting the curses thread now reschedules any pending frees in the new
+    thread, and the async does nothing when it runs in a thread that is no
+    longer the curses thread.  The curses thread is read and written with
+    the queue lock held.
+    
+    * src/ncurses/type.c (gucu_run_pending_frees): do nothing unless
+      running in the curses thread
+      (gucu_defer_free): read the curses thread with the lock held
+      (gucu_set_curses_thread): set the curses thread with the lock held,
+      and reschedule pending frees in the new thread
+    * test/curs_thread_deferred_free.scm: new test
+    * test/Makefile.am (NARROWTESTS): add curs_thread_deferred_free.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Set up deferred frees in the form and menu modules
+    
+    The deferred frees were set up only by the initialization of
+    (ncurses curses).  In a program that used (ncurses form) or
+    (ncurses menu) without (ncurses curses), the GC free functions of
+    fields, forms, items and menus scheduled the async with no procedure
+    and no thread, which threw an error in the finalizer, and since the
+    async was then marked as scheduled, nothing was ever freed.
+    
+    * src/ncurses/type.c (gucu_init_deferred_free): new function, holding
+      the setup formerly in gucu_init_type
+      (gucu_init_type): call gucu_init_deferred_free
+    * src/ncurses/type.h (gucu_init_deferred_free): new declaration
+    * src/ncurses/form_type.c (gucu_form_init_type): call
+      gucu_init_deferred_free
+    * src/ncurses/menu_type.c (gucu_menu_init_type): call
+      gucu_init_deferred_free
+    * test/form_gc_without_curses.scm: new test
+    * test/menu_gc_without_curses.scm: new test
+    * test/Makefile.am (NARROWTESTS): add new tests
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Check that deferred frees run in the GC tests
+    
+    The GC tests called gc a few times and then passed, but frees of
+    garbage collected objects are deferred to an async in the curses
+    thread, so the tests could pass without anything having been freed.
+    They now wait, for about two seconds at most, for deferred frees to
+    have run, and fail if they have not.
+    
+    * src/ncurses/type.c (pending_queued_count, pending_run_count): new
+      static vars
+      (gucu_run_pending_frees, gucu_defer_free): count the frees
+      (gucu_deferred_free_count): new function
+      (gucu_init_type): define %deferred-free-count
+    * test/form_gc_posted_with_win.scm: wait for deferred frees
+    * test/menu_gc_posted_with_win.scm: wait for deferred frees
+    * test/curs_window_gc_curscr.scm: wait for deferred frees
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Free ncurses structures in the curses thread, not in finalizers
+    
+    Guile runs the GC free functions of foreign objects in a separate
+    finalization thread.  These functions called ncurses, which is not
+    thread-safe, while the program could be calling ncurses at the same
+    time, which corrupted the state of ncurses and crashed.  Also, the GC
+    free functions could throw errors, which is unsafe in a finalizer.
+    
+    The GC free functions now only detach the C structures from the
+    foreign objects and record them in a queue, without calling ncurses.
+    The queue is emptied by an async that runs in the thread that called
+    initscr or newterm, at a safe point between other procedure calls.
+    The functions run from the queue never throw.  Explicitly freeing an
+    object, as with delwin or free-form, still happens immediately.
+    
+    * src/ncurses/type.c (struct pending_free): new type
+      (pending_lock, pending_head, pending_tail, pending_scheduled)
+      (pending_proc, curses_thread): new static vars
+      (gucu_run_pending_frees, gucu_defer_free, gucu_set_curses_thread):
+      new functions
+      (screen_free_now, screen_detach): new helper functions
+      (gc_free_screen): defer freeing the screen
+      (_scm_free_screen): free the screen immediately
+      (window_free_now): new helper function
+      (gc_free_window): defer freeing the window and its panel
+      (free_window): use window_free_now
+      (gucu_init_type): make the async procedure, and record the thread
+    * src/ncurses/type.h (gucu_free_func): new type
+      (gucu_defer_free, gucu_set_curses_thread): new declarations
+    * src/ncurses/curs_func.c (gucu_initscr): record the curses thread
+    * src/ncurses/curs_port.c (gucu_newterm): record the curses thread
+    * src/ncurses/form_type.c (field_release_quietly, field_free_deferred)
+      (form_free_now, form_free_deferred, form_detach): new helper functions
+      (gc_free_field): defer releasing the field
+      (_scm_free_field): new function, releasing the field immediately
+      (gc_free_form): defer freeing the form
+      (_scm_free_form): new function, freeing the form immediately
+    * src/ncurses/form_type.h (_scm_free_form, _scm_free_field): new
+      declarations
+    * src/ncurses/form_func.c (gucu_free_field): use _scm_free_field
+      (gucu_free_form): use _scm_free_form
+    * src/ncurses/menu_type.c (item_release_and_maybe_free): remove
+      (item_release_quietly, item_free_deferred, menu_free_deferred): new
+      helper functions
+      (gc_free_item): defer releasing the item
+      (gc_free_menu): defer freeing the menu
+    * doc/guile-ncurses.texi (initscr): document the curses thread
+    * test/form_gc_posted_with_win.scm: new test
+    * test/menu_gc_posted_with_win.scm: new test
+    * test/Makefile.am (NARROWTESTS): add new tests
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Count forms and menus as users of their windows
+    
+    A form or menu kept the foreign objects of its window and subwindow
+    alive, but delwin could still free them, after which ncurses read the
+    freed windows when posting the form or menu.  Also, since Guile does
+    not order finalizers, when a posted menu and its windows became
+    unreachable at the same time, the windows could be finalized first, and
+    then unposting the menu in its GC free function drew on the freed
+    windows.
+    
+    A form or menu is now a user of its window and subwindow in the list
+    of window owners, so the windows are not freed until the form or menu
+    is done with them, and delwin throws an error for them.  The WINDOW *
+    that a form or menu is a user of is kept in a new slot of its foreign
+    object, because the <window> objects may already have been finalized
+    when the form or menu is garbage collected.
+    
+    * src/ncurses/type.c (window_retain): new function
+      (window_release): no longer static
+    * src/ncurses/type.h (window_retain, window_release): new declarations
+    * src/ncurses/form_type.c (gc_free_form): release the window and
+      subwindow after freeing the form
+      (gucu_new_form): make a foreign object with 5 slots
+      (gucu_form_init_type): add window-ptr and subwindow-ptr slots
+    * src/ncurses/form_func.c (gucu_set_form_sub_x, gucu_set_form_win_x):
+      retain the new window and release the old one
+    * src/ncurses/menu_type.c (gc_free_menu): release the window and
+      subwindow after freeing the menu
+      (gucu_new_menu): make a foreign object with 5 slots
+      (gucu_menu_init_type): add window-ptr and subwindow-ptr slots
+    * src/ncurses/menu_func.c (gucu_set_menu_win, gucu_set_menu_sub):
+      retain the new window and release the old one
+    * src/ncurses/curses.scm (delwin): update docstring
+    * doc/guile-ncurses.texi (delwin): document forms and menus
+    * test/form_delwin_in_use.scm: new test
+    * test/menu_delwin_in_use.scm: new test
+    * test/Makefile.am (NARROWTESTS): add new tests
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Count the users of each window before freeing it
+    
+    A subwindow kept its parent's foreign object alive, but Guile does not
+    order finalizers, so when a window and its subwindow became unreachable
+    at the same time, the parent could be finalized first.  delwin then
+    failed because the parent still had a subwindow, and the parent's
+    WINDOW * was leaked.  Explicitly calling delwin on a window with
+    subwindows also failed silently and returned #t.
+    
+    Also, curscr and stdscr return a new foreign object for the same
+    ncurses window on each call.  The GC free function did not free stdscr,
+    but it called delwin on curscr, so collecting two curscr objects freed
+    curscr twice.
+    
+    The windows created by this library are now recorded in a list kept
+    outside of the GC heap, along with their parent and the number of
+    subwindows that use them.  A window's WINDOW * is freed only when its
+    foreign object is gone and it has no remaining users, and freeing a
+    subwindow releases its parent.  Windows that this library did not
+    create, such as stdscr and curscr, are never freed.  delwin now throws
+    an error for a window that still has subwindows.
+    
+    * src/ncurses/type.c (struct window_owner): new type
+      (window_owners): new static var
+      (window_owner_find, window_owner_unregister, window_register)
+      (window_destroy, window_release): new helper functions
+      (_scm_from_new_window_full, _scm_from_new_window): new functions
+      (gc_free_window): only free recorded windows, and defer freeing a
+      window that is still in use
+      (free_window): return 0 and do nothing for a window in use
+    * src/ncurses/type.h (free_window): now returns int
+      (_scm_from_new_window_full, _scm_from_new_window): new declarations
+    * src/ncurses/curs_func.c (gucu_derwin, gucu_dupwin, gucu_newpad)
+      (gucu_newwin, gucu_subpad, gucu_subwin): record the new window
+    * src/ncurses/curs_port.c (gucu_getwin): record the new window
+    * src/ncurses/curs_spec.c (gucu_delwin): return #f for a window in use
+    * src/ncurses/curses.scm (delwin): throw an error for a window in use
+    * doc/guile-ncurses.texi (delwin): document the new behavior
+    * test/curs_window_delwin_in_use.scm: new test
+    * test/curs_window_gc_curscr.scm: new test
+    * test/Makefile.am (NARROWTESTS): add new tests
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix --with-ncursesw disabling wide character support
+    
+    AC_ARG_WITH's action-if-given set with_ncursesw to 'no' whenever the
+    option appeared, so --with-ncursesw built against the narrow ncurses
+    library, the opposite of what was asked.  Only --without-ncursesw
+    should do that.
+    
+    * configure.ac (with_ncursesw): set to 'no' only when the option's
+      value is 'no'; otherwise 'check', as when the option is absent
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Require only Autoconf 2.71
+    
+    Nothing in configure.ac needs Autoconf 2.73, and 2.71 is the version
+    shipped by current long-term-support distributions such as Ubuntu
+    24.04, where the build was tested.
+    
+    * configure.ac: AC_PREREQ lowered to 2.71
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Do not treat a freed form as a form
+    
+    After free-form, the form's FORM * is NULL, but _scm_is_form only
+    checked the type, so procedures still accepted the form.  ncurses
+    applies operations on a NULL FORM * to its global default form, and
+    current-field received a NULL field and failed an assertion, aborting
+    the process.  This matches how menus, items and fields are checked.
+    
+    * src/ncurses/form_type.c (_scm_is_form): return false when the FORM *
+      is NULL
+    * src/ncurses/form_func.c (gucu_set_form_sub_x, gucu_set_form_win_x):
+      check the form with _scm_is_form
+    * test/form_free_then_use.scm: new test
+    * test/Makefile.am (NARROWTESTS): add form_free_then_use.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Free the field and item arrays when forms and menus are freed
+    
+    gucu_new_form and gucu_set_form_fields_x allocate the null-terminated
+    FIELD * array given to ncurses, and gucu_new_menu allocates the ITEM *
+    array.  ncurses free_form and free_menu disconnect the fields and items
+    but free neither them nor the array, so every form and menu leaked its
+    array.  Since the array stays valid after free_form and free_menu, the
+    copy of it made in the GC free functions is also unnecessary.
+    
+    * src/ncurses/form_type.c (gc_free_form): release the fields from the
+      form's own field array instead of a copy, then free the array
+    * src/ncurses/menu_type.c (gc_free_menu): release the items from the
+      menu's own item array instead of a copy, then free the array
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Typecheck the arguments of free-form, free-field and item=?
+    
+    gc_free_form did not check that its argument was a form, so passing
+    another foreign object, such as a window, to free-form made ncurses
+    free_form operate on the wrong kind of structure, which corrupts the
+    heap.  free-field and item=? had the same missing check.  The check is
+    done in the procedures and not in the GC free functions, because a
+    foreign object may have already forgotten its type during GC.
+    
+    * src/ncurses/form_func.c (gucu_free_field, gucu_free_form): typecheck
+      argument
+    * src/ncurses/menu_type.c (gucu_item_equal_p): typecheck arguments
+    * test/form_free_wrong_type.scm: new test
+    * test/Makefile.am (NARROWTESTS): add form_free_wrong_type.scm
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix memory errors in set-field-type! for TYPE_ENUM
+    
+    The keyword list was allocated with scm_gc_malloc but released with
+    free, which corrupts the heap.  The terminating NULL was written over
+    the last keyword, so the last keyword was dropped and its string was
+    leaked.  An empty list wrote before the start of the array, and a
+    non-string element leaked the strings already converted.
+    
+    * src/ncurses/form_spec.c (gucu_set_field_type_x): check that the
+      TYPE_ENUM keyword list is a non-empty list of strings before
+      allocating; allocate with scm_malloc; terminate the array at index
+      len; free the strings and the array in a dynwind context
+    * test/form_field_type_enum.scm: new test
+    * test/Makefile.am (NARROWTESTS): add form_field_type_enum.scm
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    gucu-vi initial working version
+    
+    gucu-vi is a toy example of a vi editor
+    
+    * tools/gucu-vi: rewritten
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Add arg typechecks to keypad!
+    
+    * src/ncurses/curs_func.c (gucu_keypad_x): typecheck arguments
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Avoid deprecation warning for record types
+    
+    The code was passing a string to make-record-type
+    when defining rtd-xchar, which is deprecated.
+    
+    * src/ncurses/curses.scm (rtd-xchar): use symbol for make-record-type
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Relax menu_gc_refcount test
+    
+    On Cygwin, the gc is very slow to act.
+    
+    * test/menu_gc_refcount.scm: relax refcount test
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    remove unused function declaration gucu_cfsetspeed_x
+    
+    We declare gucu_cfsetspeed_x but don't define it.
+    
+    * src/ncurses/extra_func.h: remove declaration for gucu_cfsetspeed_x
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    off-by-1 and bad constant in string-split-at-line-endings
+    
+    The string-split-at-line-endings had a potential out-of-range
+    memory allocation and used the wrong value for Unicode PS
+    
+    * src/ncurses/extra_func.c (gucu_string_split_at_line_endings):
+        new iteration logic and fixed character constant
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Use new refcount manager for form fields
+    
+    The previous refcount-based memory management was brittle. This replaces
+    it and is a hopefully more robust refcount manager
+    
+    * src/ncurses/form_type.c (struct field_owner): new type
+      (field_owners): new static var
+      (field_owner_find, field_owner_unregister, field_free_underlying): new helpers
+      (field_init_refcount): use new manager
+      (field_increase_refcount): use new manager
+      (field_decrease_refcount): new new manager
+      (field_get_refcount): use new manager
+      (gc_free_field): use new manager
+      (gc_free_form): use new manager
+      (gucu_new_form): use new manager
+      (gucu_set_form_fields_x): use new manager
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Use new refcounting scheme for menu items
+    
+    menus and menu items are separate types in the Guile binding
+    but are actually conjoined twins in the C library.  There was
+    a fragile refcounting scheme. It is replace by an 'item_owner'
+    manager, which centralizes control and hopefully is more
+    stable.
+    
+    * src/ncurses/menu_type.h: add declaration for gucu_item_refcount
+    * src/ncurses/menu_type.c (struct item_owner): new struct
+      (item_owner): new static var
+      (item_owner_find, item_owner_unregister): new helper functions
+      (item_free_underlying, item_release_and_maybe_free): new helper functions
+      (item_init_refcount): use new manager
+      (item_increase_refcount): use new manager
+      (item_decrease_refcount): modified
+      (item_get_refcount): modified
+      (gucu_new_item): use new manager
+      (gc_free_item): use new manager
+      (gc_free_menu): use new manager
+      (gucu_new_menu): use new manager
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Add missing header in extra_type.c
+    
+    Needed for sleep() declaration
+    
+    * src/ncurses/extra_type.c: add unistd.h
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Quiet warning in gucu_keyname
+    
+    * src/ncurses/curs_func.c: (gucu_keyname) const pointer
+
+Michael Gran <spk121@yahoo.com>	2026-04-13
+
+    Require Autoconf 2.73
+    
+    * configure.ac: AC_PREREQ update to 2.73
+
+Mike Gran <spk121@yahoo.com>	2022-09-14
+
+    guile.m4
+
+Mike Gran <spk121@yahoo.com>	2022-09-14
+
+    NEWS
+
 Mike Gran <spk121@yahoo.com>	2022-09-13
 
     Update TODO
