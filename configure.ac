@@ -50,20 +50,20 @@ GUILE_FLAGS
 GUILE_SITE_DIR
 
 AC_MSG_CHECKING([the Guile effective version])
-guile_effective_version="`$GUILE -c '(display (effective-version))'`"
+guile_effective_version=$($GUILE -c '(display (effective-version))')
 AC_MSG_RESULT([$guile_effective_version])
 
 ################
 # Guile has three directories that don't follow the GNU Filesystem
-# Heirarchy Standards.  If one follows the GNU FHS, files get installed
+# Hierarchy Standards.  If one follows the GNU FHS, files get installed
 # in directories in which Guile does not search for them by default.
 AC_ARG_WITH([gnu-filesystem-hierarchy],
             [AS_HELP_STRING([--with-gnu-filesystem-hierarchy],
-                            [Strictly follow GNU Filesystem Heirarchy when installing, instead of querying Guile to discover the install directories that it expects.])])
+                            [Strictly follow GNU Filesystem Hierarchy when installing, instead of querying Guile to discover the install directories that it expects.])])
 
 case "x$with_gnu_filesystem_hierarchy" in
      xyes)
-       # Follow the GNU Filesystem Heirarchy Standard correctly
+       # Follow the GNU Filesystem Hierarchy Standard correctly
        # Installed .scm scheme libraries go here
        AC_MSG_CHECKING([Guile site directory])
        guilesitedir="\$(datadir)/guile/site/$guile_effective_version"
@@ -153,7 +153,7 @@ AS_IF([test "$with_ncursesw" = check],
                                  [1],
                                  [Define if you have libncursesw])
                        with_ncursesw=yes],
-                      [AC_MSG_FAILURE([--with-ncursesw was given, but, test for ncursesw failed])])])
+                      [AC_MSG_FAILURE([the ncursesw library was not found; use --without-ncursesw to build without wide character support])])])
 
 AS_IF([test "$with_ncursesw" = no],
       [AC_SEARCH_LIBS([initscr], [ncurses],
@@ -425,7 +425,7 @@ AS_IF([test "x$enable_termios" != xno && test "x$have_termios_h" = xyes ],
        # assume BRKINT, ICRNL, IGNBRK, IGNCR, IGNPAR, INLCR, INPCK,
        # ISTRIP, IXOFF, IXON, PARMRK are always present
 
-AC_CHECK_DECLS([IXANY], [], [],
+       AC_CHECK_DECLS([IXANY], [], [],
        [[
        #include <termios.h>
        ]])
@@ -469,10 +469,10 @@ AS_IF([test "x$TOE" = xyes],
        AC_MSG_RESULT([$havexterm])],
        [AC_MSG_CHECKING([for terminfo of xterm using infocmp])
         havexterm=no
-        if infocmp xterm | grep -q color
+        if infocmp xterm 2>/dev/null | grep -q color
         then havexterm=yes
-	fi
-	AC_MSG_RESULT([$havexterm])])
+        fi
+        AC_MSG_RESULT([$havexterm])])
 
 AM_CONDITIONAL([HAVE_XTERM_TERMINFO],[test "$havexterm" = yes])
 
@@ -491,9 +491,9 @@ if test "$with_gnu_filesystem_hierarchy" = "yes"; then
    [The Guile modules will be installed in $guilesitedir.]
    [The Guile extension libraries will be installed in $guileextensiondir.]
    [The compiled modules will be installed in $guileobjectdir.]
-   [This is because you ran configure with the `--with-gnu-filesystem-hierarchy' flag]
+   [This is because you ran configure with the '--with-gnu-filesystem-hierarchy' flag]
    []
-   [Remember that you will have to adjust the `GUILE_LOAD_PATH' environment]
+   [Remember that you will have to adjust the 'GUILE_LOAD_PATH' environment]
    [variable.])
 else
    AC_MSG_NOTICE([]
