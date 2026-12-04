@@ -861,14 +861,20 @@ the screen, and @code{endwin} frees the screen.
 Upon initialization @code{guile-ncurses-shell} automatically calls these functions.
 @lisp
 (use-modules (ncurses curses))
-(define %guile-ncurses-shell-stdscr (initscr))
+(define %guile-ncurses-shell-screen
+  (newterm "xterm" %guile-ncurses-shell-write-port
+                   %guile-ncurses-shell-read-port))
+(set-term %guile-ncurses-shell-screen)
+(define %guile-ncurses-shell-stdscr (stdscr))
 @end lisp
-@noindent It loads the ncurses module; initializes the screen; and
-saves the returned ncurses screen structure in the variable
-@code{%guile-ncurses-shell-stdscr}. Thus, you do not need to call
-@code{(initscr)} in your interactive session when you use
+@noindent It loads the ncurses module; initializes a screen on the
+xterm; and saves the screen in the variable
+@code{%guile-ncurses-shell-screen} and its standard window in the
+variable @code{%guile-ncurses-shell-stdscr}.  Thus, you do not need to
+call @code{(initscr)} in your interactive session when you use
 @code{guile-ncurses-shell}.
 
+@findex %guile-ncurses-shell-screen
 @findex %guile-ncurses-shell-stdscr
 
 The first thing you want to do is to redefine the name of the standard
@@ -896,8 +902,7 @@ read or write port directly, they are stored in the variables
 @findex %guile-ncurses-shell-write-port
 
 When exiting an interactive session, by @kbd{C-D} for example,
-@code{guile-ncurses-shell} automatically calls @code{(endwin)}, so you
-do not need to call that yourself.
+@code{guile-ncurses-shell} closes the xterm.
 
 @node The Gory Details, Initialization, Interactive sessions and @code{guile-ncurses-shell}, Curses Tutorial
 @section The Gory Details
