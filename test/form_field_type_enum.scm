@@ -25,7 +25,7 @@
 
 (define (type-in frm str)
   (form-driver frm REQ_CLR_FIELD)
-  (string-for-each (lambda (c) (form-driver frm (char->integer c))) str))
+  (string-for-each (lambda (c) (form-driver frm c)) str))
 
 (define (valid? frm)
   (catch 'misc-error
