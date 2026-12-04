@@ -85,9 +85,14 @@
 (define (normalize-cursor! state)
   (let ((rows (line-count state)))
     (set-state-row! state (clamp (state-row state) 0 (- rows 1)))
-    (set-state-col! state (clamp (state-col state)
-                                 0
-                                 (string-length (line-at state (state-row state)))))))
+    ;; In insert mode, the cursor may be just past the end of the line.
+    ;; Otherwise, it must be on a character.
+    (let ((len (string-length (line-at state (state-row state)))))
+      (set-state-col! state (clamp (state-col state)
+                                   0
+                                   (if (eq? (state-mode state) 'insert)
+                                       len
+                                       (max 0 (- len 1))))))))
 
 (define (ensure-visible! state text-rows)
   (let ((r (state-row state))
@@ -203,20 +208,16 @@ written; otherwise, show the error and return #f."
         (set-state-modified! state #t))))))
 
 (define (delete-forward! state)
+  "Delete the character under the cursor, as x does.  Like vi, do
+nothing on an empty line, and never join lines."
   (let* ((r (state-row state))
          (line (line-at state r))
          (n (string-length line))
          (c (state-col state)))
-    (cond
-     ((< c n)
+    (when (< c n)
       (set-line! state r (string-append (substring line 0 c)
                                         (substring line (+ c 1))))
-      (set-state-modified! state #t))
-     ((< r (- (line-count state) 1))
-      (let ((next (line-at state (+ r 1))))
-        (set-line! state r (string-append line next))
-        (delete-line! state (+ r 1))
-        (set-state-modified! state #t))))))
+      (set-state-modified! state #t))))
 
 (define (open-below! state)
   (insert-line! state (+ (state-row state) 1) "")
