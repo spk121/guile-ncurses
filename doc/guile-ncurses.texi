@@ -7055,9 +7055,9 @@ The default format is 16 rows, 1 column. A zero row or column argument
 is interpreted as a request not to change the
 current value.
 
-This procedure returns @code{E_OK}, @code{E_SYSTEM_ERROR},
-@code{E_BAD_ARGUMENT} if the routine detected an incorrect or
-out-of-range argument, or @code{E_POSTED} if the menu is already posted.
+It throws an @code{out-of-range} error for a negative @var{rows} or
+@var{cols}, and an error if the menu is already posted or has no
+items.  The return value is unspecified.
 @end deffn
 
 @deffn Procedure menu-request-name request
@@ -7206,12 +7206,12 @@ selection status of all items.
 The procedure @code{unpost-menu} erases menu from its associated
 subwindow.
 
-These routines return one of the following: @code{E_OK},
-@code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT}, @code{E_POSTED} if the
-menu has already been posted, @code{E_BAD_STATE} if the routine was
-called from an initialization or termination function,
-@code{E_NO_ROOM} if the menu is too large for its window, or
-@code{E_NOT_POSTED} if the menu has not been posted.
+@code{post-menu} throws an error if the menu has already been posted
+or has no items.  Otherwise, these routines return one of the
+following: @code{E_OK}, @code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT},
+@code{E_BAD_STATE} if the routine was called from an initialization or
+termination function, @code{E_NO_ROOM} if the menu is too large for
+its window, or @code{E_NOT_POSTED} if the menu has not been posted.
 @end deffn
 
 @node Control spacing between menu items, Associate menus with window, Writing or erasing menus from window, Menu options
@@ -7259,9 +7259,8 @@ necessary to set either window; by default, the driver code uses
 The procedure @code{scale-menu}returns the minimum size required for
 the subwindow of @var{menu}.
 
-@code{set-menu-win!} and @code{set-menu-sub!} will return one of the
-following, @code{E_OK}, @code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT},
-or @code{E_POSTED} if the menu has already been posted.
+@code{set-menu-win!} and @code{set-menu-sub!} throw an error if the
+menu has already been posted.  Their return value is unspecified.
 @end deffn
 
 @node The curses form library, The termios and miscellaneous library, The curses menu library, Curses Reference
@@ -7304,10 +7303,8 @@ required for the forms driver to continue processing requests.  This is
 useful after curses routines have been called to do screen-painting  in
 response to a form operation.
 
-It returns @code{E_OK} if the routine succeeded, @code{E_BAD_ARGUMENT}
-if the routine detected an incorrect or out-of-range argument,
-@code{E_NOT_POSTED} if the form has not been posted, or
-@code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an error if the form has not been posted, or if a system
+error occurred.  The return value is unspecified.
 @end deffn
 
 @node  Form procedures, Making or breaking connections between forms and fields, Forms Overview, The curses form library
@@ -7531,16 +7528,14 @@ application-specific command and returns @code{E_UNKNOWN_COMMAND}.
 Application-defined commands should be defined relative to
 @code{MAX_COMMAND}, the maximum value of these pre-defined requests.
 
-@code{form-driver} returns one of the following error codes:
-@code{E_OK} if the routine succeeded, @code{E_BAD_ARGUMENT} if the
-routine detected an incorrect or out-of-range argument,
-@code{E_BAD_STATE} if the routine was called from an initialization or
-termination function, @code{E_NOT_POSTED} if the form has not been
-posted, @code{E_INVALID_FIELD} if the contents of field is invalid,
+@code{form-driver} returns @code{E_OK} if the routine succeeded,
 @code{E_REQUEST_DENIED} if the form driver could not process the
-request, @code{E_SYSTEM_ERROR} if a system error occurred, and
-@code{E_UNKNOWN_COMMAND} if the form driver code saw an unknown
-request code.
+request, or @code{E_UNKNOWN_COMMAND} if the form driver code saw an
+unknown request code.  It throws an @code{out-of-range} error for an
+incorrect argument, and an error if it was called from an
+initialization or termination function, if the form has not been
+posted, if the contents of the field are invalid, if the field is the
+current field and cannot be changed, or if a system error occurred.
 
 @end deffn
 
@@ -7570,10 +7565,9 @@ Returns the number of fields in @code{form}.
 This moves the screen position of field to @var{row}, @var{col}.
 The field must not be connected to a form.
 
-It returns an integer that will have the value @code{E_OK} on success,
-@code{E_BAD_ARGUMENT}, @code{E_CONNECTED} if the fields are already
-connected to the form, @code{E_POSTED} if the form is already posted,
-or @code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an @code{out-of-range} error for an incorrect position, and
+an error if the field is connected to a form, if the form is posted,
+or if a system error occurred.  The return value is unspecified.
 
 @end deffn
 
@@ -7589,8 +7583,9 @@ The procedure @code{set-field-fore!} sets the attributes of the contents
 of a field, and @code{set-field-back!} set the attributes of the unused
 portion of a field.
 
-They return the constants @code{E_OK} on success, @code{E_BAD_ARGUMENT},
-or @code{E_SYSTEM_ERROR}.
+They throw an @code{out-of-range} error for an incorrect attribute,
+and an error if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
@@ -7608,8 +7603,9 @@ portion of a field.
 The procedure @code{set-field-pad!} sets the character used as blank in
 the field to the codepoint @code{pad}.
 
-They return the constants @code{E_OK} on success, @code{E_BAD_ARGUMENT},
-or @code{E_SYSTEM_ERROR}.
+It throws an @code{out-of-range} error for an incorrect character, and
+an error if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
