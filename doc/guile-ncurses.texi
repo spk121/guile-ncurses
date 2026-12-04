@@ -20,7 +20,7 @@ This manual is for the GNU Guile-NCurses library, (version
 ncurses library, which provides functionality for updating character
 screens.
 
-Copyright @copyright{} 1998-2010,2011,2013,2014,2016,2019,2020 Free Software Foundation, Inc. @*
+Copyright @copyright{} 1998-2010, 2011, 2013, 2014, 2015, 2016, 2017, 2019, 2020, 2026 Free Software Foundation, Inc. @*
 Copyright @copyright{} 2001-2005 Pradeep Padala @*
 
 @quotation
