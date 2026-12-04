@@ -1550,11 +1550,14 @@ moving to the position X, Y"
        (scm-error 'misc-error "delscreen" "Bad state" '() #f)))
 
 (define (delwin win)
-  "Forcibly frees a window.  Note that the garbage collector will normally
-free a window when it is no longer being used, so calling this explicitly is
-usually not necessary."
+  "Frees a window.  Note that the garbage collector will normally free a
+window when it is no longer being used, so calling this explicitly is
+usually not necessary.  It is an error to free a window that still has
+subwindows."
   (assert-window win)
-  (%delwin win))
+  (or (%delwin win)
+      (scm-error 'misc-error "delwin" "Window is still in use: ~S"
+                 (list win) #f)))
 
 (define* (derwin origwin nlines ncols begin_y begin_x #:key (panel #f))
   "Creates and returns a new window with the given number of lines and

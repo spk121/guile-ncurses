@@ -489,7 +489,7 @@ gucu_derwin (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x)
   if (ret == 0)
     return SCM_BOOL_F;
 
-  return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+  return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 }
 
 /* Send to the physical terminal all the changes committed by calls to
@@ -516,7 +516,7 @@ gucu_dupwin (SCM win)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window (ret);
+  return _scm_from_new_window (ret);
 }
 
 /* Enable the echoing of user-typed characters */
@@ -1216,7 +1216,7 @@ gucu_newpad (SCM nlines, SCM ncols)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window (ret);
+  return _scm_from_new_window (ret);
 }
 
 /* Creates and returns a pointer to a new window */
@@ -1236,9 +1236,9 @@ gucu_newwin (SCM nlines, SCM ncols, SCM begin_y, SCM begin_x, SCM name)
     return SCM_BOOL_F;
 
   if (SCM_UNBNDP (name))
-    return _scm_from_window (c_win);
+    return _scm_from_new_window (c_win);
 
-  return _scm_from_window_full (SCM_BOOL_F, name, c_win);
+  return _scm_from_new_window_full (SCM_BOOL_F, name, c_win);
 }
 
 /* Translate return to newline on input */
@@ -1713,7 +1713,7 @@ gucu_subpad (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+  return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 }
 
 /* Return a pointer to a new window that is within and shares memory with
@@ -1736,9 +1736,9 @@ gucu_subwin (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x,
     return SCM_BOOL_F;
 
   if (SCM_UNBNDP (name))
-    return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+    return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 
-  return _scm_from_window_full (orig, name, ret);
+  return _scm_from_new_window_full (orig, name, ret);
 }
 
 /* When called with true, wsyncup is called automatically whenever the

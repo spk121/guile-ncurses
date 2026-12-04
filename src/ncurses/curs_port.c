@@ -270,7 +270,7 @@ gucu_getwin (SCM port)
   if (c_win == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window (c_win);
+  return _scm_from_new_window (c_win);
 }
 
 

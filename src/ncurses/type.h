@@ -146,12 +146,15 @@ GUCU_API SCM gucu_is_screen_p (SCM x);
 
 extern SCM window_fo_type;
 
-GUCU_LOCAL size_t free_window (SCM x);
+GUCU_LOCAL int free_window (SCM x);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);
 GUCU_LOCAL SCM _scm_from_window (WINDOW *x);
 GUCU_LOCAL SCM _scm_from_window_full (SCM parent, SCM name, WINDOW *win);
+GUCU_LOCAL SCM _scm_from_new_window (WINDOW *x);
+GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
+                                         WINDOW *win);
 
 GUCU_API SCM gucu_is_window_p (SCM x);
 

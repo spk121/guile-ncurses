@@ -939,6 +939,135 @@ gucu_screen_equalp (SCM x, SCM y)
 // window -- in C, a WINDOW *.  In Scheme, a foreign
 // object that contains the pointer
 
+/* Windows created by this library are recorded in a list of window
+   owners, which is kept outside of the garbage-collected heap.  An
+   ncurses window may be used by other ncurses structures that hold
+   its WINDOW *: a subwindow uses its parent window.  The users of a
+   window are counted here, and the WINDOW * is only freed once its
+   Scheme foreign object is gone and it has no remaining users.
+
+   This can't be done with references between the Scheme objects
+   alone, because Guile does not order finalizers: when a window and
+   its subwindow become unreachable at the same time, either one can be
+   finalized first.  Since the owner record is not part of either
+   Scheme object, it stays valid whatever the order.
+
+   Windows that this library did not create, such as stdscr and
+   curscr, are not recorded and are never freed.  ncurses owns them,
+   and they may be wrapped by more than one Scheme object.  */
+
+typedef struct window_owner
+{
+  WINDOW *win;
+  /* For a subwindow, the parent window, which this window uses.  */
+  WINDOW *parent;
+  /* The number of windows that use this window.  */
+  int users;
+  /* True once the Scheme object for this window is gone.  */
+  int handle_gone;
+  struct window_owner *next;
+} window_owner;
+
+static window_owner *window_owners;
+
+static window_owner *
+window_owner_find (WINDOW *win)
+{
+  window_owner *owner;
+  for (owner = window_owners; owner != NULL; owner = owner->next)
+    {
+      if (owner->win == win)
+        return owner;
+    }
+
+  return NULL;
+}
+
+static void
+window_owner_unregister (WINDOW *win)
+{
+  window_owner **pp;
+
+  for (pp = &window_owners; *pp != NULL; pp = &(*pp)->next)
+    {
+      if ((*pp)->win == win)
+        {
+          window_owner *owner = *pp;
+          *pp = owner->next;
+          free (owner);
+          return;
+        }
+    }
+}
+
+/* Record a window that was created by this library.  PARENT is the
+   window that WIN is a subwindow of, or NULL.  */
+static void
+window_register (WINDOW *win, WINDOW *parent)
+{
+  window_owner *parent_owner = NULL;
+  window_owner *owner;
+
+  if (parent != NULL)
+    parent_owner = window_owner_find (parent);
+
+  owner = window_owner_find (win);
+  if (owner == NULL)
+    {
+      owner = scm_malloc (sizeof (*owner));
+      owner->next = window_owners;
+      window_owners = owner;
+    }
+  owner->win = win;
+  owner->users = 0;
+  owner->handle_gone = 0;
+
+  /* A parent that this library did not create, such as stdscr, is
+     never freed, so there is no need to count its users.  */
+  if (parent_owner != NULL)
+    {
+      owner->parent = parent;
+      parent_owner->users++;
+    }
+  else
+    owner->parent = NULL;
+}
+
+static void window_release (WINDOW *win);
+
+/* Free the WINDOW * of OWNER and release its parent.  */
+static void
+window_destroy (window_owner *owner)
+{
+  WINDOW *win = owner->win;
+  WINDOW *parent = owner->parent;
+
+  /* delwin only fails if WIN still has subwindows that are not
+     recorded here.  Keep the record in that case: leaking the window
+     is better than leaving its subwindows with a dangling parent.  */
+  if (delwin (win) == ERR)
+    return;
+
+  window_owner_unregister (win);
+  if (parent != NULL)
+    window_release (parent);
+}
+
+/* Remove one user of WIN, and free WIN if that was its last user
+   and its Scheme object is gone.  */
+static void
+window_release (WINDOW *win)
+{
+  window_owner *owner = window_owner_find (win);
+
+  if (owner == NULL || owner->users <= 0)
+    return;
+
+  owner->users--;
+  if (owner->users == 0 && owner->handle_gone)
+    window_destroy (owner);
+}
+
 int
 _scm_is_window (SCM x)
 {
@@ -995,6 +1124,29 @@ _scm_from_window (WINDOW *x)
   return _scm_from_window_full (SCM_BOOL_F, SCM_BOOL_F, x);
 }
 
+/* Make a foreign object for a window that was just created by this
+   library, such as by newwin or derwin, and which is freed when it is
+   no longer used.  PARENT is the <window> that WIN is a subwindow of,
+   or #f.  */
+SCM
+_scm_from_new_window_full (SCM parent, SCM name, WINDOW *win)
+{
+  assert (win != NULL);
+
+  if (scm_is_false (parent))
+    window_register (win, NULL);
+  else
+    window_register (win, _scm_to_window (parent));
+
+  return _scm_from_window_full (parent, name, win);
+}
+
+SCM
+_scm_from_new_window (WINDOW *win)
+{
+  return _scm_from_new_window_full (SCM_BOOL_F, SCM_BOOL_F, win);
+}
+
 // Windows are equal if they point to the same C structures
 static SCM
 gucu_window_equalp (SCM x1, SCM x2)
@@ -1043,22 +1195,38 @@ gc_free_window (SCM x)
           scm_foreign_object_set_x (x, 1, NULL);
         }
 
-      // Bad things happen if you allow the stdscr to be garbage
-      // collected.
-      if (win != stdscr)
+      // Windows not created by this library, such as stdscr and
+      // curscr, belong to ncurses and are never freed.
+      window_owner *owner = window_owner_find (win);
+      if (owner != NULL)
         {
-          delwin (win);
           scm_foreign_object_set_x (x, 0, NULL);
+          owner->handle_gone = 1;
+          // If the window is still used by a subwindow, it is freed
+          // when its last user releases it.
+          if (owner->users == 0)
+            window_destroy (owner);
         }
     }
 }
 
-size_t
+/* Free a window on request.  Return 0, and do nothing, if the window
+   is still used by a subwindow, and 1 otherwise.  */
+int
 free_window (SCM x)
 {
   assert (SCM_IS_A_P (x, window_fo_type));
+
+  WINDOW *win = scm_foreign_object_ref (x, 0);
+  if (win != NULL)
+    {
+      window_owner *owner = window_owner_find (win);
+      if (owner != NULL && owner->users > 0)
+        return 0;
+    }
+
   gc_free_window (x);
-  return 0;
+  return 1;
 }
 
 SCM
