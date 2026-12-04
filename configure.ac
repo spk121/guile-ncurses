@@ -112,7 +112,9 @@ esac
 AC_ARG_WITH(ncursesw,
             [AS_HELP_STRING([--without-ncursesw],
                             [Don't use ncursesw (wide character support)])],
-            [with_ncursesw=no],
+            [AS_CASE([$withval],
+                     [no], [with_ncursesw=no],
+                     [with_ncursesw=check])],
             [with_ncursesw=check])
 
 AC_MSG_NOTICE([checking for ncurses])
