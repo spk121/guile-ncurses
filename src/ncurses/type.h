@@ -154,6 +154,8 @@ GUCU_LOCAL void gucu_defer_free (gucu_free_func func, void *a, void *b,
                                  void *c);
 GUCU_LOCAL void gucu_init_deferred_free (void);
 GUCU_LOCAL void gucu_set_curses_thread (void);
+GUCU_LOCAL void gucu_screen_created (SCREEN *screen);
+GUCU_LOCAL void gucu_screen_selected (SCREEN *screen);
 
 GUCU_LOCAL int free_window (SCM x);
 GUCU_LOCAL void window_retain (WINDOW *win);

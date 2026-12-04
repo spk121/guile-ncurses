@@ -27,6 +27,7 @@
 #include <errno.h>
 #include <libguile.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -872,22 +873,20 @@ static unsigned long pending_run_count = 0;
 static SCM pending_proc = SCM_BOOL_F;
 static SCM curses_thread = SCM_BOOL_F;
 
-/* Run the pending frees.  This is called as an async in the curses
-   thread.  */
-static SCM
-gucu_run_pending_frees (void)
+/* Run the pending frees that are in the queue now, in the current
+   thread.  If ONLY_IN_CURSES_THREAD, do nothing unless the current
+   thread is the curses thread.  */
+static void
+run_pending_frees (int only_in_curses_thread)
 {
   pending_free *p, *next;
   SCM self = scm_current_thread ();
 
   scm_i_pthread_mutex_lock (&pending_lock);
-  /* If the curses thread has changed since this async was scheduled,
-     the frees have been rescheduled in the new curses thread, and must
-     not be run here.  */
-  if (!scm_is_eq (self, curses_thread))
+  if (only_in_curses_thread && !scm_is_eq (self, curses_thread))
     {
       scm_i_pthread_mutex_unlock (&pending_lock);
-      return SCM_UNSPECIFIED;
+      return;
     }
   p = pending_head;
   pending_head = NULL;
@@ -903,7 +902,16 @@ gucu_run_pending_frees (void)
       pending_run_count++;
       p = next;
     }
+}
 
+/* Run the pending frees.  This is called as an async in the curses
+   thread.  If the curses thread has changed since this async was
+   scheduled, the frees have been rescheduled in the new curses
+   thread, and must not be run here.  */
+static SCM
+gucu_run_pending_frees (void)
+{
+  run_pending_frees (1);
   return SCM_UNSPECIFIED;
 }
 
@@ -1003,6 +1011,167 @@ gucu_set_curses_thread (void)
   scm_gc_unprotect_object (old);
 }
 
+/* Screens.
+
+   ncurses's delscreen frees every window of the screen, including the
+   windows created by this library, such as by newwin, and the
+   screen's own stdscr.  So each <window> and each window owner record
+   notes which screen was current when it was made, as a serial number
+   that is never reused, and once that screen is deleted, the <window>
+   is no longer a window and the WINDOW * is never used again.
+
+   The screen made by initscr is recorded with a NULL SCREEN *, since
+   ncurses doesn't return it.  It can't be deleted from Scheme.  Serial
+   number 0 is used before any screen is made, and is never deleted.  */
+
+typedef struct screen_record
+{
+  SCREEN *screen;
+  unsigned long serial;
+  struct screen_record *next;
+} screen_record;
+
+/* The list of screen records is changed only in the curses thread,
+   but it is read by finalizers, so it is protected by a lock.  */
+static scm_i_pthread_mutex_t screen_lock = SCM_I_PTHREAD_MUTEX_INITIALIZER;
+static screen_record *screen_records = NULL;
+static unsigned long next_screen_serial = 1;
+static unsigned long current_screen_serial = 0;
+
+static void window_owners_forget_screen (unsigned long serial);
+
+/* Find the record of SCREEN.  The caller holds screen_lock.  */
+static screen_record *
+screen_record_find (SCREEN *screen)
+{
+  screen_record *rec;
+
+  for (rec = screen_records; rec != NULL; rec = rec->next)
+    {
+      if (rec->screen == screen)
+        return rec;
+    }
+
+  return NULL;
+}
+
+/* Return true if the screen with serial number SERIAL has not been
+   deleted.  The caller holds screen_lock.  */
+static int
+screen_serial_live_locked (unsigned long serial)
+{
+  screen_record *rec;
+
+  if (serial == 0)
+    return 1;
+  for (rec = screen_records; rec != NULL; rec = rec->next)
+    {
+      if (rec->serial == serial)
+        return 1;
+    }
+
+  return 0;
+}
+
+/* Return true if the screen with serial number SERIAL has not been
+   deleted.  */
+static int
+screen_serial_live (unsigned long serial)
+{
+  int live;
+
+  scm_i_pthread_mutex_lock (&screen_lock);
+  live = screen_serial_live_locked (serial);
+  scm_i_pthread_mutex_unlock (&screen_lock);
+
+  return live;
+}
+
+/* Record SCREEN, which was just made by initscr or newterm and is now
+   the current screen.  For initscr, SCREEN is NULL.  */
+void
+gucu_screen_created (SCREEN *screen)
+{
+  screen_record *rec = scm_malloc (sizeof (*rec));
+
+  scm_i_pthread_mutex_lock (&screen_lock);
+  rec->screen = screen;
+  rec->serial = next_screen_serial++;
+  rec->next = screen_records;
+  screen_records = rec;
+  current_screen_serial = rec->serial;
+  scm_i_pthread_mutex_unlock (&screen_lock);
+}
+
+/* Note that set_term has made SCREEN the current screen.  */
+void
+gucu_screen_selected (SCREEN *screen)
+{
+  screen_record *rec;
+
+  scm_i_pthread_mutex_lock (&screen_lock);
+  rec = screen_record_find (screen);
+  if (rec != NULL)
+    current_screen_serial = rec->serial;
+  scm_i_pthread_mutex_unlock (&screen_lock);
+}
+
+/* Delete the panels of SCREEN.  ncurses keeps a stack of panels for
+   each screen.  Hidden panels aren't in it, and are leaked.  */
+static void
+screen_delete_panels (SCREEN *screen)
+{
+  SCREEN *old = set_term (screen);
+  PANEL *panel;
+
+  while ((panel = panel_above (NULL)) != NULL)
+    {
+      set_panel_userptr (panel, NULL);
+      if (del_panel (panel) == ERR)
+        break;
+    }
+
+  if (old != NULL && old != screen)
+    set_term (old);
+}
+
+/* Prepare for SCREEN to be deleted: free what is still waiting to be
+   freed while its windows are valid, delete its panels, and forget its
+   windows, which delscreen will free.  */
+static void
+screen_forget (SCREEN *screen)
+{
+  screen_record *rec = NULL;
+  screen_record **pp;
+
+  if (screen == NULL)
+    return;
+
+  /* This runs in the thread that is using curses.  */
+  run_pending_frees (0);
+
+  /* Once the record is removed, the windows of the screen are no
+     longer windows, and finalizers leave their panels alone.  */
+  scm_i_pthread_mutex_lock (&screen_lock);
+  for (pp = &screen_records; *pp != NULL; pp = &(*pp)->next)
+    {
+      if ((*pp)->screen == screen)
+        {
+          rec = *pp;
+          *pp = rec->next;
+          break;
+        }
+    }
+  scm_i_pthread_mutex_unlock (&screen_lock);
+
+  if (rec == NULL)
+    return;
+
+  screen_delete_panels (screen);
+  window_owners_forget_screen (rec->serial);
+  free (rec);
+}
+
 // screen -- in C, a SCREEN * and the associated input and output FILE
 // * used to open it.  In Scheme, a pointer to a structure containing
 // the same.
@@ -1065,7 +1234,10 @@ static void
 screen_free_now (void *screen, void *ifp, void *ofp)
 {
   if (screen != NULL)
-    delscreen ((SCREEN *) screen);
+    {
+      screen_forget ((SCREEN *) screen);
+      delscreen ((SCREEN *) screen);
+    }
   if (ifp != NULL)
     fclose ((FILE *) ifp);
   if (ofp != NULL)
@@ -1149,6 +1321,8 @@ typedef struct window_owner
   int users;
   /* True once the Scheme object for this window is gone.  */
   int handle_gone;
+  /* The serial number of the screen of this window.  */
+  unsigned long screen;
   struct window_owner *next;
 } window_owner;
 
@@ -1205,6 +1379,7 @@ window_register (WINDOW *win, WINDOW *parent)
   owner->win = win;
   owner->users = 0;
   owner->handle_gone = 0;
+  owner->screen = current_screen_serial;
 
   /* A parent that this library did not create, such as stdscr, is
      never freed, so there is no need to count its users.  */
@@ -1265,12 +1440,42 @@ window_release (WINDOW *win)
     window_destroy (owner);
 }
 
+/* Forget the windows of the screen with serial number SERIAL, which
+   is about to be deleted.  delscreen frees them.  */
+static void
+window_owners_forget_screen (unsigned long serial)
+{
+  window_owner **pp = &window_owners;
+
+  while (*pp != NULL)
+    {
+      window_owner *owner = *pp;
+      if (owner->screen == serial)
+        {
+          *pp = owner->next;
+          free (owner);
+        }
+      else
+        pp = &owner->next;
+    }
+}
+
+/* The serial number of the screen of the <window> X.  */
+static unsigned long
+window_screen_serial (SCM x)
+{
+  return (unsigned long) scm_foreign_object_unsigned_ref (x, 4);
+}
+
 int
 _scm_is_window (SCM x)
 {
   if (SCM_IS_A_P (x, window_fo_type))
     {
-      if (scm_foreign_object_ref (x, 0) != NULL)
+      /* A window is gone once delwin is called on it, or its screen is
+         deleted.  */
+      if (scm_foreign_object_ref (x, 0) != NULL
+          && screen_serial_live (window_screen_serial (x)))
         return 1;
       else
         return 0;
@@ -1296,11 +1501,11 @@ _scm_from_window_full (SCM parent, SCM name, WINDOW *win)
   assert (win != NULL);
   assert (_scm_is_window (parent) || scm_is_false (parent));
   assert (scm_is_string (name) || scm_is_false (name));
-  void *vals[4] = { win, NULL, SCM_UNPACK_POINTER (parent),
-    SCM_UNPACK_POINTER (name)
+  void *vals[5] = { win, NULL, SCM_UNPACK_POINTER (parent),
+    SCM_UNPACK_POINTER (name), (void *) (uintptr_t) current_screen_serial
   };
 
-  s_win = scm_make_foreign_object_n (window_fo_type, 4, vals);
+  s_win = scm_make_foreign_object_n (window_fo_type, 5, vals);
 
   if (0)
     {
@@ -1368,15 +1573,18 @@ gucu_window_equalp (SCM x1, SCM x2)
    still used by a subwindow, form or menu, in which case it is freed
    when its last user releases it.  Windows not created by this
    library, such as stdscr and curscr, belong to ncurses and are never
-   freed.  */
+   freed.  VSERIAL is the serial number of the screen of the window.  */
 static void
-window_free_now (void *vwin, void *vpanel, void *unused)
+window_free_now (void *vwin, void *vpanel, void *vserial)
 {
   WINDOW *win = vwin;
   PANEL *panel = vpanel;
   window_owner *owner;
 
-  (void) unused;
+  /* If the screen of the window has been deleted, the window and its
+     panel are already gone.  */
+  if (!screen_serial_live ((unsigned long) (uintptr_t) vserial))
+    return;
 
   if (panel != NULL)
     {
@@ -1401,19 +1609,27 @@ gc_free_window (SCM x)
   if (win != NULL)
     {
       PANEL *panel = scm_foreign_object_ref (x, 1);
+      unsigned long serial = window_screen_serial (x);
 
       /* %panels-list finds the <window> of a panel through its user
          pointer, and this <window> is going away.  Setting the user
-         pointer touches no ncurses state outside of the panel.  */
+         pointer touches no ncurses state outside of the panel.  The
+         lock keeps delscreen from deleting the panel meanwhile.  */
       if (panel != NULL)
-        set_panel_userptr (panel, NULL);
+        {
+          scm_i_pthread_mutex_lock (&screen_lock);
+          if (screen_serial_live_locked (serial))
+            set_panel_userptr (panel, NULL);
+          scm_i_pthread_mutex_unlock (&screen_lock);
+        }
 
       scm_foreign_object_set_x (x, 0, NULL);
       scm_foreign_object_set_x (x, 1, NULL);
       scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
       scm_foreign_object_set_x (x, 3, SCM_UNPACK_POINTER (SCM_BOOL_F));
 
-      gucu_defer_free (window_free_now, win, panel, NULL);
+      gucu_defer_free (window_free_now, win, panel,
+                       (void *) (uintptr_t) serial);
     }
 }
 
@@ -1442,7 +1658,7 @@ free_window (SCM x)
   if (owner != NULL)
     scm_foreign_object_set_x (x, 0, NULL);
 
-  window_free_now (win, panel, NULL);
+  window_free_now (win, panel, (void *) (uintptr_t) window_screen_serial (x));
   return 1;
 }
 
@@ -1482,10 +1698,12 @@ gucu_init_type ()
          4. The name of the window for debugging purposes, or SCM_BOOL_F
          if there is no name. */
       window_fo_type = makeFO (u8sym ("window"),
-                               scm_list_4 (u8sym ("window"),
+                               scm_list_5 (u8sym ("window"),
                                            u8sym ("panel"),
                                            u8sym ("parent"),
-                                           u8sym ("name")), gc_free_window);
+                                           u8sym ("name"),
+                                           u8sym ("screen")),
+                               gc_free_window);
       scm_c_define_gsubr ("window?", 1, 0, 0, gucu_is_window_p);
       scm_c_define_gsubr ("window=?", 2, 0, 0, gucu_window_equalp);
 

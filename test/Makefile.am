@@ -166,6 +166,7 @@ NARROWTESTS = \
  curs_pad_subpad_pnoutrefresh.scm \
  curs_print_mcprint.scm \
  curs_refresh_redrawwin.scm \
+ curs_screen_delscreen_windows.scm \
  curs_scr_dump.scm \
  curs_scroll_scrl_positive.scm \
  curs_scroll_scrl.scm \

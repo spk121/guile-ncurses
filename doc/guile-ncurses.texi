@@ -3433,6 +3433,12 @@ data structure.  The @code{endwin} routine does not do this, so
 @var{screen} is no longer needed.  Trying to use a screen after it has
 been freed will likely result in ``bad state'' errors.
 
+Freeing a screen also frees all of its windows, including its
+@code{stdscr}, and its panels.  Afterwards, those windows are no
+longer windows: @code{window?} returns @code{#f} for them, and passing
+them to a procedure that expects a window raises a
+@code{wrong-type-arg} error.
+
 @c The routine is called automatically when a screen is garbage
 @c collected.
 

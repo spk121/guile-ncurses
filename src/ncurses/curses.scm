@@ -1540,7 +1540,9 @@ moving to the position X, Y"
        (scm-error 'misc-error "deleteln" "Bad state" '() #f))))
 
 (define (delscreen scr)
-  "Frees a screen created by 'newterm'.  Can't be called before 'endwin'."
+  "Frees a screen created by 'newterm'.  Can't be called before 'endwin'.
+This also frees the windows and panels of the screen, which are no
+longer windows afterwards."
   (unless (screen? scr)
     (scm-error 'wrong-type-arg "delscreen"
                "Wrong type argument in position 1 (expecting screen): ~S"
