@@ -324,36 +324,28 @@ AC_CHECK_TYPE([cookie_io_functions_t],
 AC_CHECK_SIZEOF([int])
 AC_CHECK_SIZEOF([long])
 AC_CHECK_SIZEOF([void *])
-if test "$have_ncursesw_curses_h" = yes
-then
-  AC_CHECK_SIZEOF([chtype], ,[#include <ncursesw/curses.h>])
-  AC_CHECK_SIZEOF([attr_t], ,[#include <ncursesw/curses.h>])
-  AX_CHECK_DEFINE([ncursesw/curses.h],[BUTTON5_PRESSED],[HAVE_BUTTON5=1],[HAVE_BUTTON5=0])
-  AX_CHECK_DEFINE([ncursesw/curses.h],[KEY_EVENT],[HAVE_KEY_EVENT=1],[HAVE_KEY_EVENT=0])
-  AX_CHECK_DEFINE([ncursesw/menu.h], [O_MOUSE_MENU],[HAVE_O_MOUSE_MENU=1],[HAVE_O_MOUSE_MENU=0])
-else
-if test "$have_ncurses_curses_h" = yes
-then
-  AC_CHECK_SIZEOF([chtype], ,[#include <ncurses/curses.h>])
-  AC_CHECK_SIZEOF([attr_t], ,[#include <ncurses/curses.h>])
-  AX_CHECK_DEFINE([ncurses/curses.h],[BUTTON5_PRESSED],[HAVE_BUTTON5=1],[HAVE_BUTTON5=0])
-  AX_CHECK_DEFINE([ncurses/curses.h],[KEY_EVENT],[HAVE_KEY_EVENT=1],[HAVE_KEY_EVENT=0])
-  AX_CHECK_DEFINE([ncurses/menu.h], [O_MOUSE_MENU],[HAVE_O_MOUSE_MENU=1],[HAVE_O_MOUSE_MENU=0])
-else
-  AC_CHECK_SIZEOF([chtype], ,[#include <curses.h>])
-  AC_CHECK_SIZEOF([attr_t], ,[#include <curses.h>])
-  AX_CHECK_DEFINE([curses.h],[BUTTON5_PRESSED],[HAVE_BUTTON5=1],[HAVE_BUTTON5=0])
-  AX_CHECK_DEFINE([curses.h],[KEY_EVENT],[HAVE_KEY_EVENT=1],[HAVE_KEY_EVENT=0])
-  AX_CHECK_DEFINE([menu.h], [O_MOUSE_MENU],[HAVE_O_MOUSE_MENU=1],[HAVE_O_MOUSE_MENU=0])
-fi
-fi
+# GUCU_CHECK_CURSES_TYPES(CURSES-HEADER, MENU-HEADER)
+# Check the sizes of the curses types, and for some optional
+# constants, in the given headers.
+m4_define([GUCU_CHECK_CURSES_TYPES],
+[AC_CHECK_SIZEOF([chtype], [], [[#include <$1>]])
+AC_CHECK_SIZEOF([attr_t], [], [[#include <$1>]])
+AC_CHECK_DECL([BUTTON5_PRESSED],
+              [AC_DEFINE([HAVE_BUTTON5], [1], [Have BUTTON5 defines])],
+              [], [[#include <$1>]])
+AC_CHECK_DECL([KEY_EVENT],
+              [AC_DEFINE([HAVE_KEY_EVENT], [1], [Have KEY_EVENT defines])],
+              [], [[#include <$1>]])
+AC_CHECK_DECL([O_MOUSE_MENU],
+              [AC_DEFINE([HAVE_O_MOUSE_MENU], [1],
+                         [Have O_MOUSE_MENU define])],
+              [], [[#include <$2>]])])
 
-AS_IF([test "x$HAVE_BUTTON5" = "x1"], AC_DEFINE([HAVE_BUTTON5], 1, [Have BUTTON5 defines]))
-AM_CONDITIONAL(HAVE_BUTTON5, test "x$HAVE_BUTTON5" = "x1")
-AS_IF([test "x$HAVE_KEY_EVENT" = "x1"], AC_DEFINE([HAVE_KEY_EVENT], 1, [Have KEY_EVENT defines]))
-AM_CONDITIONAL(HAVE_KEY_EVENT, test "x$HAVE_KEY_EVENT" = "x1")
-AS_IF([test "x$HAVE_O_MOUSE_MENU" = "x1"], AC_DEFINE([HAVE_O_MOUSE_MENU], 1, [Have O_MOUSE_MENU define]))
-AM_CONDITIONAL(HAVE_O_MOUSE_MENU, test "x$HAVE_O_MOUSE_MENU" = "x1")
+AS_IF([test "$have_ncursesw_curses_h" = yes],
+      [GUCU_CHECK_CURSES_TYPES([ncursesw/curses.h], [ncursesw/menu.h])],
+      [test "$have_ncurses_curses_h" = yes],
+      [GUCU_CHECK_CURSES_TYPES([ncurses/curses.h], [ncurses/menu.h])],
+      [GUCU_CHECK_CURSES_TYPES([curses.h], [menu.h])])
 
 AC_CHECK_SIZEOF([wchar_t], ,[#include <stddef.h>])
 AC_CHECK_SIZEOF([wint_t], ,[#include <wchar.h>])
