@@ -34,9 +34,9 @@
 
 #ifdef ENABLE_TERMIOS
 
-SCM termios_fo_type;
+static SCM termios_fo_type;
 
-void gc_free_termios (SCM x);
+static void gc_free_termios (SCM x);
 
 /* termios -- in C, a TERMIOS.  In Scheme, a foreign object that
  * contains the pointer */
@@ -89,7 +89,7 @@ _scm_from_termios (struct termios *x)
   return (s_termios);
 }
 
-void
+static void
 gc_free_termios (SCM x)
 {
   struct termios *gp;

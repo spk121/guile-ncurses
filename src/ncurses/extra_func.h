@@ -46,7 +46,9 @@ GUCU_API SCM gucu_tcdrain (SCM fd);
 GUCU_API SCM gucu_tcflow (SCM fd, SCM action);
 GUCU_API SCM gucu_tcflush (SCM fd, SCM queue);
 GUCU_API SCM gucu_tcgetattr (SCM fd);
+#ifdef HAVE_TCGETSID
 GUCU_API SCM gucu_tcgetsid (SCM fd);
+#endif
 GUCU_API SCM gucu_tcsendbreak (SCM fd, SCM duration);
 GUCU_API SCM gucu_tcsetattr_x (SCM fd, SCM opt, SCM termios);
 GUCU_API SCM gucu_termios_iflag (SCM termios);
