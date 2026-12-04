@@ -874,8 +874,17 @@ static SCM
 gucu_run_pending_frees (void)
 {
   pending_free *p, *next;
+  SCM self = scm_current_thread ();
 
   scm_i_pthread_mutex_lock (&pending_lock);
+  /* If the curses thread has changed since this async was scheduled,
+     the frees have been rescheduled in the new curses thread, and must
+     not be run here.  */
+  if (!scm_is_eq (self, curses_thread))
+    {
+      scm_i_pthread_mutex_unlock (&pending_lock);
+      return SCM_UNSPECIFIED;
+    }
   p = pending_head;
   pending_head = NULL;
   pending_tail = &pending_head;
@@ -917,6 +926,7 @@ gucu_defer_free (gucu_free_func func, void *a, void *b, void *c)
 {
   pending_free *p = malloc (sizeof (pending_free));
   int schedule;
+  SCM thread;
 
   /* Leaking is better than throwing in a finalizer.  */
   if (p == NULL)
@@ -934,10 +944,11 @@ gucu_defer_free (gucu_free_func func, void *a, void *b, void *c)
   pending_queued_count++;
   schedule = !pending_scheduled;
   pending_scheduled = 1;
+  thread = curses_thread;
   scm_i_pthread_mutex_unlock (&pending_lock);
 
   if (schedule)
-    scm_system_async_mark_for_thread (pending_proc, curses_thread);
+    scm_system_async_mark_for_thread (pending_proc, thread);
 }
 
 /* Set up deferred frees.  This must be called by the initialization
@@ -970,9 +981,21 @@ gucu_init_deferred_free (void)
 void
 gucu_set_curses_thread (void)
 {
-  SCM old = curses_thread;
+  SCM new = scm_gc_protect_object (scm_current_thread ());
+  SCM old;
+  int reschedule;
 
-  curses_thread = scm_gc_protect_object (scm_current_thread ());
+  scm_i_pthread_mutex_lock (&pending_lock);
+  old = curses_thread;
+  curses_thread = new;
+  reschedule = pending_scheduled;
+  scm_i_pthread_mutex_unlock (&pending_lock);
+
+  /* Frees that were scheduled in the old curses thread are run in the
+     new one instead.  */
+  if (reschedule && !scm_is_eq (old, new))
+    scm_system_async_mark_for_thread (pending_proc, new);
+
   scm_gc_unprotect_object (old);
 }
 

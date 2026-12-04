@@ -159,6 +159,7 @@ NARROWTESTS = \
  curs_overlay_overwrite.scm \
  curs_window_delwin_in_use.scm \
  curs_window_gc_curscr.scm \
+ curs_thread_deferred_free.scm \
  curs_pad_newpad_prefresh.scm \
  curs_pad_pechochar.scm \
  curs_pad_subpad_pnoutrefresh.scm \
