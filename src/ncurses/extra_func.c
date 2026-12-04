@@ -23,12 +23,12 @@
 #include <config.h>
 #include <gucuconfig.h>
 
-#include <assert.h>
 #include <libguile.h>
+#include <stdbool.h>
+#include <stdlib.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <uniwidth.h>
-#include <unilbrk.h>
 #ifdef ENABLE_TERMIOS
 #include <termios.h>
 #endif
