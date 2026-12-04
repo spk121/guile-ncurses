@@ -32,7 +32,8 @@ AM_SCM_LOG_FLAGS = -L $(abs_top_srcdir)/src -L $(abs_top_srcdir) -s
 NOTERMTESTS = \
  curs_test_setup.scm \
  curs_char_conversion.scm \
- curs_char_wchar_conversion.scm
+ curs_char_wchar_conversion.scm \
+ extra_wcwidth.scm
 
 NARROWTESTS = \
  curs_initscr_endwin.scm \

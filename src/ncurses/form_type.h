@@ -52,15 +52,15 @@ GUCU_LOCAL void _scm_free_field (SCM field);
 GUCU_LOCAL int _scm_is_form (SCM x);
 GUCU_LOCAL FORM *_scm_to_form (SCM x);
 
-GUCU_API SCM gucu_new_field (SCM height, SCM width, SCM top, SCM left,
+GUCU_LOCAL SCM gucu_new_field (SCM height, SCM width, SCM top, SCM left,
                              SCM offscreen, SCM nbuffers);
-GUCU_API SCM gucu_is_field_p (SCM x);
-GUCU_API SCM gucu_field_refcount (SCM x);
+GUCU_LOCAL SCM gucu_is_field_p (SCM x);
+GUCU_LOCAL SCM gucu_field_refcount (SCM x);
 
-GUCU_API SCM gucu_is_form_p (SCM x);
-GUCU_API SCM gucu_new_form (SCM fields);
-GUCU_API SCM gucu_form_fields (SCM form);
-GUCU_API SCM gucu_set_form_fields_x (SCM form, SCM fields);
+GUCU_LOCAL SCM gucu_is_form_p (SCM x);
+GUCU_LOCAL SCM gucu_new_form (SCM fields);
+GUCU_LOCAL SCM gucu_form_fields (SCM form);
+GUCU_LOCAL SCM gucu_set_form_fields_x (SCM form, SCM fields);
 
 GUCU_LOCAL void gucu_form_init_type (void);
 

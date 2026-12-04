@@ -20,7 +20,7 @@ This manual is for the GNU Guile-NCurses library, (version
 ncurses library, which provides functionality for updating character
 screens.
 
-Copyright @copyright{} 1998-2010,2011,2013,2014,2016,2019,2020 Free Software Foundation, Inc. @*
+Copyright @copyright{} 1998-2010, 2011, 2013, 2014, 2015, 2016, 2017, 2019, 2020, 2026 Free Software Foundation, Inc. @*
 Copyright @copyright{} 2001-2005 Pradeep Padala @*
 
 @quotation
@@ -309,6 +309,7 @@ The termios and miscellaneous library: @code{(ncurses extra)}
 * Standard termios functions::
 * Termios port interface::
 * Pseudoterminal helper procedures::
+* Miscellaneous procedures::
 
 @end detailmenu
 @end menu
@@ -848,7 +849,7 @@ problem with interactive Guile sessions using @code{curses} is that
 you are typing into the same screen that curses is trying to manage,
 which leads to confusing results.  The program
 @code{guile-ncurses-shell}, which must be run on X, starts an
-interactive guile session and creates and @code{xterm} that will be
+interactive guile session and creates an @code{xterm} that will be
 managed by curses.  The results of the curses function calls will
 appear in the @code{xterm}, instead of in the screen where the
 interactive guile session occurs.
@@ -860,14 +861,20 @@ the screen, and @code{endwin} frees the screen.
 Upon initialization @code{guile-ncurses-shell} automatically calls these functions.
 @lisp
 (use-modules (ncurses curses))
-(define %guile-ncurses-shell-stdscr (initscr))
+(define %guile-ncurses-shell-screen
+  (newterm "xterm" %guile-ncurses-shell-write-port
+                   %guile-ncurses-shell-read-port))
+(set-term %guile-ncurses-shell-screen)
+(define %guile-ncurses-shell-stdscr (stdscr))
 @end lisp
-@noindent It loads the ncurses module; initializes the screen; and
-saves the returned ncurses screen structure in the variable
-@code{%guile-ncurses-shell-stdscr}. Thus, you do not need to call
-@code{(initscr)} in your interactive session when you use
+@noindent It loads the ncurses module; initializes a screen on the
+xterm; and saves the screen in the variable
+@code{%guile-ncurses-shell-screen} and its standard window in the
+variable @code{%guile-ncurses-shell-stdscr}.  Thus, you do not need to
+call @code{(initscr)} in your interactive session when you use
 @code{guile-ncurses-shell}.
 
+@findex %guile-ncurses-shell-screen
 @findex %guile-ncurses-shell-stdscr
 
 The first thing you want to do is to redefine the name of the standard
@@ -895,8 +902,7 @@ read or write port directly, they are stored in the variables
 @findex %guile-ncurses-shell-write-port
 
 When exiting an interactive session, by @kbd{C-D} for example,
-@code{guile-ncurses-shell} automatically calls @code{(endwin)}, so you
-do not need to call that yourself.
+@code{guile-ncurses-shell} closes the xterm.
 
 @node The Gory Details, Initialization, Interactive sessions and @code{guile-ncurses-shell}, Curses Tutorial
 @section The Gory Details
@@ -1131,9 +1137,9 @@ hides all of that complexity, and presents the same API regardless of
 whether it used @file{libncurses} or @file{libncursew}.
 
 At this point, a C programmer familiar with @code{ncurses} might be
-wondering how to call @code{add-wch} to print, for example, a Chinese
+wondering how to call @code{add_wch} to print, for example, a Chinese
 character.  The guile ncurses library abstracts both the C ncurses
-function @code{addch} and the C ncurses function @code{add-wch} as the
+function @code{addch} and the C ncurses function @code{add_wch} as the
 Guile function @code{addch}.
 
 So, if your version of NCurses is the wide version @code{libncursesw},
@@ -1926,7 +1932,7 @@ screen.
 @findex panel-hidden
 Manipulate the panels with @code{show-panel}, @code{hide-panel},
 @code{move-panel} etc.  Make use of helper functions like
-@code{panel-hidden}.
+@code{panel-hidden?}.
 
 @item
 If you ever wish to convert the panel window back into a manually
@@ -2026,14 +2032,14 @@ Create the menu with @code{new-menu} by specifying the items with
 which it is to be attached.
 
 @item
-Post the menu with @code{menu-post} and refresh the screen.
+Post the menu with @code{post-menu} and refresh the screen.
 
 @item
 Process the user requests with a loop and do necessary updates to menu
 with @code{menu-driver}.
 
 @item
-Unpost the menu with @code{menu-unpost}.
+Unpost the menu with @code{unpost-menu}.
 
 @item
 End curses.
@@ -2277,17 +2283,17 @@ width of the field, and its position on the form.
 Create the forms with @code{new-form} by specifying the fields to be
 attached.
 @item
-Post the form with @code{form-post} and refresh the screen.
+Post the form with @code{post-form} and refresh the screen.
 @item
 Process the user requests with a loop and do necessary updates to the
 form with @code{form-driver}.
 @item
-Unpost the menu with @code{form-unpost}
+Unpost the form with @code{unpost-form}.
 @item
-If desired, explicitly free the memory allocated to menu with
+If desired, explicitly free the memory allocated to the form with
 @code{free-form}.
 @item
-If desired, explicitly free the memory allocated to menu item with
+If desired, explicitly free the memory allocated to the fields with
 @code{free-field}.
 @item
 End curses.
@@ -2676,7 +2682,7 @@ should be turned off.  This can be done with
 
 It is usually not advisable to allow a field to grow infinitely.. You
 can set a maximum limit to the growth of the field with
-@code{set-max-field}.
+@code{set-max-field!}.
 
 The field info for a dynamically growable field can be retrieved with
 the procedure @code{dynamic-field-info}.
@@ -2930,7 +2936,7 @@ Different request and their usage is explained below.
 These requests cause page-level moves through the form, triggering
 display of a new form screen.  A form can be made of multiple pages.
 If you have a big form with lots of fields and logical sections, then
-you can divide the form into pages.  The function @code{set-new-page}
+you can divide the form into pages.  The function @code{set-new-page!}
 sets a new page at the field specified.
 
 Also, the following requests, when passed to the form driver, all you
@@ -3421,6 +3427,15 @@ current terminal.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure screen? x
+Returns @code{#t} if @var{x} is a screen, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure screen=? screen1 screen2
+Returns @code{#t} if @var{screen1} and @var{screen2} refer to the same
+terminal, and @code{#f} otherwise.
+@end deffn
+
 @findex delscreen
 @findex endwin
 
@@ -3566,7 +3581,7 @@ These procedure takes @var{x}, which can be either a simple character,
 a complex character, a simple string, or a complex string.  It returns
 a rendered character or string with an associated color pair @var{n}.
 
-This procedure should only be used if @code{start-color} has been
+This procedure should only be used if @code{start-color!} has been
 called.
 
 @end deffn
@@ -3576,6 +3591,13 @@ There are a set of primitives to operate directly on complex characters.
 @deffn Procedure xchar? c
 
 Returns @code{#t} if @var{c} is a complex character.
+
+@end deffn
+
+@deffn Procedure xchar-equal? c1 c2
+
+Returns @code{#t} if the complex characters @var{c1} and @var{c2}
+have the same attributes, color pair, and list of characters.
 
 @end deffn
 
@@ -3959,6 +3981,18 @@ The routine @code{attr-get} returns the current attribute and color
 pair for the given window.  They are returned as a list containing two
 elements.  The first element is a bitmap containing all the
 attributes.  The second element is the color pair alone.
+
+@end deffn
+
+@deffn Procedure attr->list attr
+
+Returns a list of symbols naming the attributes in @var{attr}, an
+integer that is a @code{logior} of @code{A_XXX} constants, such as the
+first element of the list returned by @code{attr-get}.  The symbols
+are @code{altcharset}, @code{blink}, @code{bold}, @code{dim},
+@code{invis}, @code{protect}, @code{inverse}, @code{standout},
+@code{underline}, @code{horizontal}, @code{left}, @code{low},
+@code{right}, @code{top}, and @code{vertical}.
 
 @end deffn
 
@@ -4503,7 +4537,7 @@ The @code{getch} routine reads a character from the terminal
 associated with the given window.  In no-delay mode, if no input is
 waiting, the value @code{#f} is returned.  In delay mode, the program
 waits until the system passes text through to the program.  Depending
-on the setting of cbreak, this is after one character (@code{cbreak}
+on the setting of cbreak, this is after one character (@code{cbreak!}
 mode), or after the first newline (@code{nocbreak!} mode).  In
 @code{halfdelay!} mode, the program waits until a character is typed
 or the specified timeout has been reached.
@@ -4714,8 +4748,7 @@ terminfo definitions.  Ncurses uses the terminfo definition.  If it
 says that KEY_ENTER is @kbd{C-M}, @code{getch} will return
 @code{KEY_ENTER} when you press @kbd{C-M}.
 
-When using @code{getch}, @code{wgetch}, @code{mvgetch}, or
-@code{mvwgetch}, nocbreak mode (@code{nocbreak!}) and echo mode
+When using @code{getch}, nocbreak mode (@code{nocbreak!}) and echo mode
 (@code{echo!}) should not be used at the same time.  Depending on the
 state of the TTY driver when each character is typed, the program may
 produce undesirable results.
@@ -4842,6 +4875,11 @@ returned.
 The other two procedures return the x and y respectively.
 @end deffn
 
+@deffn Procedure getparent win
+Returns the parent window of @var{win}, if @var{win} is a subwindow,
+or @code{#f} otherwise.
+@end deffn
+
 @deffn Procedure getbegyx win
 @deffnx Procedure getbegx win
 @deffnx Procedure getbegy win
@@ -4872,7 +4910,7 @@ position in the named window.
 @node Getting a string of characters and attributes from a window, Input options, Getting a rendered character from the window, The basic curses library
 @subsection Getting a string of characters and attributes from a window
 
-@deffn Procedure inchnstr win #:key y x n
+@deffn Procedure inchstr win #:key y x n
 
 These routines return a list of rendered characters, starting at the
 current cursor position in the named window and ending at the right
@@ -5115,7 +5153,6 @@ on failure.
 There are a set of procedures to test the input options of a given window.
 
 @deffn Procedure is-keypad? win
-@deffnx Procedure is-meta? win
 @deffnx Procedure is-nodelay? win
 @deffnx Procedure is-immedok? win
 @deffnx Procedure is-notimeout? win
@@ -5255,12 +5292,38 @@ The procedure is used to sleep for @var{ms} milliseconds.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure getsyx
+@deffnx Procedure setsyx y x
+
+The @code{getsyx} procedure returns the current coordinates of the
+cursor of the virtual screen, where @code{doupdate} will leave the
+terminal's cursor, as a two element list @code{(y x)}.  If
+@code{leaveok!} is set for the virtual screen, it returns
+@code{(-1 -1)}.
+
+The @code{setsyx} procedure sets the cursor of the virtual screen to
+@var{y}, @var{x}, and clears @code{leaveok!} for it.  If both are -1,
+it sets @code{leaveok!} instead.
+Its return value is unspecified.
+
+These procedures are meant for library routines that manipulate
+curses windows but do not want to change the position of the cursor.
+@end deffn
+
+@deffn Procedure mvcur oldrow oldcol newrow newcol
+
+The @code{mvcur} procedure sends the commands that move the cursor of
+the terminal from @var{oldrow}, @var{oldcol} to @var{newrow},
+@var{newcol}, without regard to the cursor positions of any windows.
+It returns @code{OK} on success or @code{ERR} on failure.
+@end deffn
+
 @node Mouse handling, Moving the cursor , Low-level routines, The basic curses library
 @subsection Mouse handling
 
 These functions provide an interface to mouse events.
 Mouse events are represented by @code{KEY_MOUSE} pseudo-key values in the
-@code{wgetch} input stream.
+@code{getch} input stream.
 
 To make mouse events visible, use the @code{mousemask} function.
 
@@ -5333,7 +5396,7 @@ change
 @end float
 
 Once a class of mouse events have been made visible in a window,
-calling the @code{wgetch} function on that window may return
+calling the @code{getch} procedure on that window may return
 @code{KEY_MOUSE} as an indicator that a mouse event has been queued.
 To read the event data and pop the event off the queue, call
 @code{getmouse}.
@@ -5352,6 +5415,11 @@ the list will be screen-relative character-cell coordinates.  The
 returned state mask will have exactly one bit set to indicate the
 event type.
 
+@end deffn
+
+@deffn Procedure mevent? x
+Returns @code{#t} if @var{x} is a mouse event, as returned by
+@code{getmouse}, and @code{#f} otherwise.
 @end deffn
 
 @deffn Procedure ungetmouse mouse-event
@@ -5381,9 +5449,6 @@ is @code{#t}, the procedure returns either a list of two elements
 @var{to-screen} is @code{#f}, the return a list of two elements of
 where the window-relative location @var{y}, @var{x} would be in
 stdscr-relative coordinates.
-
-The @code{mouse-trafo} procedure performs the same translation as
-@code{wmouse-trafo}, using @code{stdscr} for @var{win}.
 @end deffn
 
 @deffn Procedure wenclose? win y x
@@ -5771,8 +5836,10 @@ window.
 
 
 @deffn Procedure noutrefresh win
+@deffnx Procedure nooutrefresh win
 
-Copies the named window @var{win} to the virtual screen
+Copies the named window @var{win} to the virtual screen.
+@code{nooutrefresh} is another name for @code{noutrefresh}.
 
 @end deffn
 
@@ -5907,8 +5974,8 @@ screen, the physical screen may be scrolled at the same time.
 @cindex Scrolling
 @findex scrollok!
 
-For positive @var{n}, the @code{scrl} and @code{wscrl} routines scroll
-the window up @code{n} lines (line i+n becomes i); otherwise scroll
+For positive @var{n}, the @code{scrl} routine scrolls
+the window up @code{n} lines (line i+n becomes i); otherwise it scrolls
 the window down @code{n} lines.  This involves moving the lines in the
 window character image structure.  The current cursor position is not
 changed.
@@ -5980,14 +6047,12 @@ verbose description of the current terminal.
 
 @end deffn
 
-@deffn Procedure termattrs
-@findex term-attrs
+@deffn Procedure term-attrs
 
-The @code{termattrs} function return a @code{logior} of all video
+The @code{term-attrs} procedure returns a @code{logior} of all video
 attributes supported by the terminal using the standard @code{A_XXX}
-constants.  The @code{term-attrs} function is nearly identical, except
-that it tests rarely used attributes that might someday having to do
-with wide characters: @code{A_HORIZONTAL}, @code{A_LEFT},
+constants.  In the wide-character version of the library, it also
+tests the rarely used attributes @code{A_HORIZONTAL}, @code{A_LEFT},
 @code{A_LOW}, @code{A_RIGHT}, @code{A_TOP}, and @code{A_VERTICAL}.
 
 @end deffn
@@ -6003,7 +6068,7 @@ which was set by either @code{initscr} or @code{setupterm}.
 @subsection Refresh routines
 
 @deffn Procedure touchwin win
-@deffnx Procedure touchline win start count
+@deffnx Procedure touchline win start #:optional count
 
 The @code{touchwin} and @code{touchline} routines throw away all
 optimization information about which parts of the window have been
@@ -6011,8 +6076,8 @@ touched, by pretending that the entire window has been drawn on.  This
 is sometimes necessary when using overlapping windows, since a change
 to one window affects the other window, but the records of which lines
 have been changed in the other window do not reflect the change.  The
-routine @code{touchline} only pretends that @var{count} lines have
-been changed, beginning with line @var{start}.
+routine @code{touchline} only pretends that @var{count} lines, by
+default 1, have been changed, beginning with line @var{start}.
 
 @end deffn
 
@@ -6040,13 +6105,13 @@ unchanged since the last call to @code{refresh}.
 @end deffn
 
 
-@deffn Procedure wtouchln win y n changed
+@deffn Procedure untouchline win start #:optional count
 
 @findex refresh
 
-The @code{wtouchln} routine makes @var{n} lines in the window,
-starting at line @var{y}, look as if they have (@var{changed}=1) or have not
-(@var{changed}=0) been changed since the last call to @code{refresh}.
+The @code{untouchline} routine makes @var{count} lines in the window,
+by default 1, starting at line @var{start}, look as if they have not
+been changed since the last call to @code{refresh}.
 
 @end deffn
 
@@ -6173,6 +6238,16 @@ Returns @code{#t} if @var{win1} and @var{win2} hold information
 about the same window, and @code{#f} otherwise.
 
 May throw an error if the arguments are not windows.
+@end deffn
+
+@deffn Procedure stdscr
+@deffnx Procedure curscr
+The @code{stdscr} procedure returns the standard screen, the window
+the size of the terminal that @code{initscr} returns.  It throws an
+error if curses has not been initialized.  The @code{curscr}
+procedure returns the physical screen, the window that holds what
+curses believes the terminal looks like.  Each call returns a new
+@code{#<window>} for the same window.
 @end deffn
 
 @deffn Procedure newwin nlines ncols begin-y begin-x #:key panel
@@ -6318,6 +6393,12 @@ window.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure is-syncok? win
+
+Returns @code{#t} if @code{syncok!} has been set for @var{win}, and
+@code{#f} otherwise.
+@end deffn
+
 @deffn Procedure syncdown win
 
 @findex refresh
@@ -6412,6 +6493,15 @@ integer, string, or boolean will be returned depending on the
 capability.  If a capability by that name is not found, @code{#f} will
 be returned.  It is not possible to distinguish between capabilities
 that are false, and capabilities that are not present.
+@end deffn
+
+@deffn Procedure use-extended-names enable
+@cindex Terminfo
+If @var{enable} is @code{#t}, the terminfo database may contain
+user-defined, nonstandard capabilities; if it is @code{#f}, they are
+ignored.  This must be called before @code{initscr}, @code{newterm}
+or @code{setupterm}.  It returns @code{#t} if extended names were
+previously enabled, and @code{#f} otherwise.
 @end deffn
 
 @node Function key labels library, The curses panel library, The basic curses library, Curses Reference
@@ -6667,6 +6757,16 @@ Returns a new allocated menu item of type with a given @var{name} and
 or if a memory allocation error occurs.
 @end deffn
 
+@deffn Procedure item? x
+Returns @code{#t} if @var{x} is a menu item, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure item=? item1 item2
+Returns @code{#t} if @var{item1} and @var{item2} refer to the same
+menu item, and @code{#f} otherwise.  It throws a
+@code{wrong-type-arg} error if either argument is not a menu item.
+@end deffn
+
 @deffn Procedure set-current-item! menu item
 Given a @var{menu} and an @var{item} that has been attached to that
 menu, this procedure sets @var{item} to be the current item.  It
@@ -6721,11 +6821,11 @@ These functions set or query the bit mask for @var{item}.  There is
 only one option bit mask, @code{O_SELECTABLE}.  When this is on, the
 item may be selected during menu processing.  It defaults to on.
 
-The procedure @code{set-item-opts} sets the bit mask of @var{item} to
+The procedure @code{set-item-opts!} sets the bit mask of @var{item} to
 @var{opts}.
 
-The procedure @code{menu-opts-on} turns the bits of @var{opts} on in @var{item}.
-The procedure @code{menu-opts-off} turns off the bits on @var{opts} in
+The procedure @code{item-opts-on!} turns the bits of @var{opts} on in @var{item}.
+The procedure @code{item-opts-off!} turns off the bits on @var{opts} in
 @var{item}.
 
 These routines will return @code{E_OK} on success or
@@ -6790,8 +6890,8 @@ These procedures return the colors and attributes of selected,
 selectable, and unselectable menu items respectively.
 @end deffn
 
-@deffn Procedure set-menu-pad menu
-This procedure sets the character used to fill the space between the
+@deffn Procedure set-menu-pad! menu char
+This procedure sets the character @var{char} used to fill the space between the
 name and the description parts of a menu.
 @end deffn
 
@@ -6825,13 +6925,13 @@ to it through menu-driver.  This routine has three major input cases:
 @item
 The input is a form navigation request.  Navigation request codes are
 constants defined in the table below, which are distinct from the key
-and character codes returned by @code{wgetch}.
+and character codes returned by @code{getch}.
 @item
 The input is a printable character.  Printable characters (which must
 be positive, less than 256) are checked according to the program's
 locale settings.
 @item
-The input is the KEY_MOUSE special key associated with an mouse event.
+The input is the KEY_MOUSE special key associated with a mouse event.
 @end itemize
 
 The menu driver request are as follows.
@@ -6963,14 +7063,30 @@ The default format is 16 rows, 1 column. A zero row or column argument
 is interpreted as a request not to change the
 current value.
 
-This procedure returns @code{E_OK}, @code{E_SYSTEM_ERROR},
-@code{E_BAD_ARGUMENT} if the routine detected an incorrect or
-out-of-range argument, or @code{E_POSTED} if the menu is already posted.
+It throws an @code{out-of-range} error for a negative @var{rows} or
+@var{cols}, and an error if the menu is already posted or has no
+items.  The return value is unspecified.
+@end deffn
+
+@deffn Procedure menu-request-name request
+@deffnx Procedure menu-request-by-name name
+The procedure @code{menu-request-name} returns the printable name of
+the menu driver request code @var{request}, without its @code{REQ_}
+prefix, such as @code{"LEFT_ITEM"} for @code{REQ_LEFT_ITEM}.  It
+throws an @code{out-of-range} error if @var{request} is not a request
+code.  The procedure @code{menu-request-by-name} returns the request
+code whose name is the string @var{name}, or @code{E_NO_MATCH} if
+there is none.
 @end deffn
 
 @deffn Procedure menu-format
 This procedure returns a two-element list containing the display size
 of the menu in rows and columns
+@end deffn
+
+@deffn Procedure menu-itemlen menu
+Returns the width, in columns, of one item of @var{menu}, including
+its name, its description, and the spacing between them.
 @end deffn
 
 @node Menu mark strings,  , Menu sizes, Menu Procedures
@@ -7004,6 +7120,15 @@ Given a list of items, where each item was created by the procedure
 If the menu cannot be created, an error is thrown.
 @end deffn
 
+@deffn Procedure menu? x
+Returns @code{#t} if @var{x} is a menu, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure menu=? menu1 menu2
+Returns @code{#t} if @var{menu1} and @var{menu2} refer to the same
+menu, and @code{#f} otherwise.
+@end deffn
+
 @node Menu options,  , Menu creation , The curses menu library
 @subsection Menu options
 @deffn Procedure set-menu-opts! menu options
@@ -7012,10 +7137,10 @@ If the menu cannot be created, an error is thrown.
 The function @code{set-menu-opts!} sets all the given menu's option bits (menu
 option bits may be logically-OR'ed together).
 
-The function @code{menu-opts-on} turns on the given option bits, and
+The function @code{menu-opts-on!} turns on the given option bits, and
 leaves others alone.
 
-The function @code{menu-opts-off} turns off the given option bits, and
+The function @code{menu-opts-off!} turns off the given option bits, and
 leaves others alone.
 
 The following options are defined (all are on by default):
@@ -7089,12 +7214,12 @@ selection status of all items.
 The procedure @code{unpost-menu} erases menu from its associated
 subwindow.
 
-These routines return one of the following: @code{E_OK},
-@code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT}, @code{E_POSTED} if the
-menu has already been posted, @code{E_BAD_STATE} if the routine was
-called from an initialization or termination function,
-@code{E_NO_ROOM} if the menu is too large for its window, or
-@code{E_NOT_POSTED} if the menu has not been posted.
+@code{post-menu} throws an error if the menu has already been posted
+or has no items.  Otherwise, these routines return one of the
+following: @code{E_OK}, @code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT},
+@code{E_BAD_STATE} if the routine was called from an initialization or
+termination function, @code{E_NO_ROOM} if the menu is too large for
+its window, or @code{E_NOT_POSTED} if the menu has not been posted.
 @end deffn
 
 @node Control spacing between menu items, Associate menus with window, Writing or erasing menus from window, Menu options
@@ -7139,12 +7264,11 @@ The first four functions get and set those windows.  It is not
 necessary to set either window; by default, the driver code uses
 @code{stdscr} for both.
 
-The procedure @code{scale-menu}returns the minimum size required for
+The procedure @code{scale-menu} returns the minimum size required for
 the subwindow of @var{menu}.
 
-@code{set-menu-win!} and @code{set-menu-sub!} will return one of the
-following, @code{E_OK}, @code{E_SYSTEM_ERROR}, @code{E_BAD_ARGUMENT},
-or @code{E_POSTED} if the menu has already been posted.
+@code{set-menu-win!} and @code{set-menu-sub!} throw an error if the
+menu has already been posted.  Their return value is unspecified.
 @end deffn
 
 @node The curses form library, The termios and miscellaneous library, The curses menu library, Curses Reference
@@ -7187,10 +7311,8 @@ required for the forms driver to continue processing requests.  This is
 useful after curses routines have been called to do screen-painting  in
 response to a form operation.
 
-It returns @code{E_OK} if the routine succeeded, @code{E_BAD_ARGUMENT}
-if the routine detected an incorrect or out-of-range argument,
-@code{E_NOT_POSTED} if the form has not been posted, or
-@code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an error if the form has not been posted, or if a system
+error occurred.  The return value is unspecified.
 @end deffn
 
 @node  Form procedures, Making or breaking connections between forms and fields, Forms Overview, The curses form library
@@ -7223,11 +7345,11 @@ cases:
 @item
 The input is a form navigation request.  Navigation request codes are
 constants defined below, which are distinct from the key and character
-codes returned by @code{wgetch}.
+codes returned by @code{getch}.
 @item
 The input is a printable character.
 @item
-The input is the KEY_MOUSE special key associated with an mouse event.
+The input is the KEY_MOUSE special key associated with a mouse event.
 @end itemize
 
 The form driver requests are as follows:
@@ -7414,16 +7536,14 @@ application-specific command and returns @code{E_UNKNOWN_COMMAND}.
 Application-defined commands should be defined relative to
 @code{MAX_COMMAND}, the maximum value of these pre-defined requests.
 
-@code{form-driver} returns one of the following error codes:
-@code{E_OK} if the routine succeeded, @code{E_BAD_ARGUMENT} if the
-routine detected an incorrect or out-of-range argument,
-@code{E_BAD_STATE} if the routine was called from an initialization or
-termination function, @code{E_NOT_POSTED} if the form has not been
-posted, @code{E_INVALID_FIELD} if the contents of field is invalid,
+@code{form-driver} returns @code{E_OK} if the routine succeeded,
 @code{E_REQUEST_DENIED} if the form driver could not process the
-request, @code{E_SYSTEM_ERROR} if a system error occurred, and
-@code{E_UNKNOWN_COMMAND} if the form driver code saw an unknown
-request code.
+request, or @code{E_UNKNOWN_COMMAND} if the form driver code saw an
+unknown request code.  It throws an @code{out-of-range} error for an
+incorrect argument, and an error if it was called from an
+initialization or termination function, if the form has not been
+posted, if the contents of the field are invalid, if the field is the
+current field and cannot be changed, or if a system error occurred.
 
 @end deffn
 
@@ -7431,15 +7551,14 @@ request code.
 @node  Making or breaking connections between forms and fields, Color and attribute control for form fields, Form procedures, The curses form library
 @subsection Making or breaking connections between forms and fields
 
-@deffn Procedure set-form-fields form fields
+@deffn Procedure set-form-fields! form fields
 
 This procedure takes a @var{fields}, which is a scheme list of field
 types, and assigns them to @var{form}.
 
-It returns an integer that will have the value @code{E_OK} on success,
-@code{E_BAD_ARGUMENT}, @code{E_CONNECTED} if the fields are already
-connected to the form, @code{E_POSTED} if the form is already posted,
-or @code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an error if a field is already connected to a form, if the
+form is posted, or if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
@@ -7454,10 +7573,9 @@ Returns the number of fields in @code{form}.
 This moves the screen position of field to @var{row}, @var{col}.
 The field must not be connected to a form.
 
-It returns an integer that will have the value @code{E_OK} on success,
-@code{E_BAD_ARGUMENT}, @code{E_CONNECTED} if the fields are already
-connected to the form, @code{E_POSTED} if the form is already posted,
-or @code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an @code{out-of-range} error for an incorrect position, and
+an error if the field is connected to a form, if the form is posted,
+or if a system error occurred.  The return value is unspecified.
 
 @end deffn
 
@@ -7473,8 +7591,9 @@ The procedure @code{set-field-fore!} sets the attributes of the contents
 of a field, and @code{set-field-back!} set the attributes of the unused
 portion of a field.
 
-They return the constants @code{E_OK} on success, @code{E_BAD_ARGUMENT},
-or @code{E_SYSTEM_ERROR}.
+They throw an @code{out-of-range} error for an incorrect attribute,
+and an error if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
@@ -7492,8 +7611,9 @@ portion of a field.
 The procedure @code{set-field-pad!} sets the character used as blank in
 the field to the codepoint @code{pad}.
 
-They return the constants @code{E_OK} on success, @code{E_BAD_ARGUMENT},
-or @code{E_SYSTEM_ERROR}.
+It throws an @code{out-of-range} error for an incorrect character, and
+an error if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
@@ -7534,7 +7654,7 @@ to a non-zero value whenever the field changes.
 Sets the field status of @var{field} to @var{status}, a boolean.
 @end deffn
 
-@deffn Procedure set-max-field field max
+@deffn Procedure set-max-field! field max
 This procedure sets the maximum size for a dynamic field.  An argument
 of zero turns off any maximum size threshold for that field.
 @end deffn
@@ -7588,7 +7708,12 @@ the field page bit are not copied.
 
 @deffn Procedure free-field field
 This explicitly releases the buffer in field, instead of waiting for
-the garbage collector to take care of it.
+the garbage collector to take care of it.  It throws a
+@code{wrong-type-arg} error if @var{field} is not a field.
+@end deffn
+
+@deffn Procedure field? x
+Returns @code{#t} if @var{x} is a field, and @code{#f} otherwise.
 @end deffn
 
 @subsection Setting and getting field options
@@ -7647,10 +7772,12 @@ of input.  The user will not be able to move off the field if it
 contains invalid input.
 
 @deffn Procedure set-field-type! field type @dots{}
+@deffnx Procedure set-field-type field type @dots{}
 @deffnx Procedure field-type field
 The procedure @code{set-field-type!} declares a data type for a given
-form field.  The procedure @code{field-type} returns the declared data
-type.  The input @var{type} is a symbol that is one of the following
+form field.  @code{set-field-type} is another name for
+@code{set-field-type!}.  The procedure @code{field-type} returns the
+declared data type.  The input @var{type} is a symbol that is one of the following
 list.  This is the type checked by validation functions.  The
 predefined types are as follows:
 
@@ -7666,9 +7793,9 @@ pointing to a list of strings; a fourth integer flag argument to
 enable case-sensitivity; and a fifth int flag argument specifying
 whether a partial match must be a unique one (if this flag is off, a
 prefix matches the first of any set of more than one list elements
-with that prefix). Please notice that the string list is not copied,
-only a reference to it is stored in the field. So you should avoid
-using a list that lives in automatic variables on the stack.
+with that prefix).  The list must hold at least one string, and only
+strings, or a @code{wrong-type-arg} error is thrown.  The strings are
+copied, so the list may be changed afterwards.
 @item TYPE_INTEGER
 Integer data.  Requires a third int argument controlling the
 precision, a fourth long argument constraining minimum value, and a
@@ -7712,10 +7839,33 @@ Creates a new form given a list that contains fields.  The fields are
 created using @code{new-field}.
 @end deffn
 
+@deffn Procedure form? x
+Returns @code{#t} if @var{x} is a form that has not been freed, and
+@code{#f} otherwise.
+@end deffn
+
+@deffn Procedure form-fields form
+Returns the list of the fields connected to @var{form}, or the empty
+list if it has none.
+@end deffn
+
+@deffn Procedure free-form form
+This explicitly frees @var{form}, instead of waiting for the garbage
+collector to take care of it.  A posted form is unposted first.  Its
+fields are disconnected from it, but they are not freed.  Afterwards,
+@var{form} is no longer a form: @code{form?} returns @code{#f} for it,
+and most procedures that take a form throw a @code{wrong-type-arg}
+error for it.  The exceptions are @code{form-fields}, which returns
+an empty list, @code{form-win} and @code{form-sub}, which return
+@code{#f}, and @code{free-form} itself, which does nothing.
+Otherwise, @code{free-form} throws a @code{wrong-type-arg} error if
+@var{form} is not a form.
+@end deffn
+
 @node Form pagination functions, Setting and getting form options, Creating forms, The curses form library
 @subsection Form pagination functions
 
-@deffn Procedure set-new-page field new-page-flag
+@deffn Procedure set-new-page! field new-page-flag
 This procedure sets or resets a flag marking the given field as
 beginning a new page on its form.
 @end deffn
@@ -7728,10 +7878,10 @@ page on its form.
 @node Setting and getting form options, Setting the page number and field, Form pagination functions, The curses form library
 @subsection Setting and getting form options
 
-@deffn Procedure set-form-opts form opts
+@deffn Procedure set-form-opts! form opts
 @deffnx Procedure form-opts-on! form opts
 @deffnx Procedure form-opts-off! form opts
-The function @code{set-form-opts} sets all the given form's option bits (form
+The function @code{set-form-opts!} sets all the given form's option bits (form
 option bits may be logically-OR'ed together).
 
 The function @code{form-opts-on!} turns on the given option bits, and leaves
@@ -7774,7 +7924,7 @@ array of the form it is connected to. If the field is not connected
 to a form, it will throw an error.
 @end deffn
 
-@deffn Procedure set-form-page form n
+@deffn Procedure set-form-page! form n
 Sets the page of the form to @var{n}.
 @end deffn
 
@@ -7807,9 +7957,9 @@ form request to its integer value and vice versa.
 @node Form windows,  , Printable form request names, The curses form library
 @subsection Form windows
 
-@deffn Procedure set-form-win form win
+@deffn Procedure set-form-win! form win
 @deffnx Procedure form-win form
-@deffnx Procedure set-form-sub form sub
+@deffnx Procedure set-form-sub! form sub
 @deffnx Procedure form-sub form
 @deffnx Procedure scale-form form
 Every form has an associated pair of curses windows.  The form window
@@ -7840,6 +7990,7 @@ have approximately the same name and arguments as the termios functions.
 * Standard termios functions::
 * Termios port interface::
 * Pseudoterminal helper procedures::
+* Miscellaneous procedures::
 @end menu
 
 @node Termios introduction, Standard termios functions, The termios and miscellaneous library, The termios and miscellaneous library
@@ -7874,7 +8025,7 @@ echoing or special processing and with 8-bit characters allowed.
 
 @deffn Procedure termios? x
 This procedure returns @code{#t} if @var{x} is of the
-@code{#<termios>} type./
+@code{#<termios>} type.
 @end deffn
 
 @deffn Procedure %termios-debug term
@@ -8007,6 +8158,15 @@ terminal.
 Given @var{term} of type @code{#<termios>}, these procedures get and
 set the number of bits in the character size: either 5, 6, 7, or
 8.
+@end deffn
+
+@deffn Procedure termios-makeraw! term
+Given @var{term} of type @code{#<termios>}, this procedure sets it for
+raw input and output, as the C function @code{cfmakeraw} does: input
+is available character by character, echoing is disabled, special
+processing of input and output characters is disabled, and
+characters are 8 bits.  A read returns as soon as one character is
+available.  The return value is unspecified.
 @end deffn
 
 @deffn Procedure termios-veof-get term
@@ -8158,7 +8318,7 @@ the port or file descriptor to those in @var{termios}.
 If @var{option} is TCSANOW, the change shall occur immediately.
 
 If it is TCSADRAIN, the change shall occur after all output written to
-the the port is transmitted. This function should be used when
+the port is transmitted. This function should be used when
 changing parameters that affect output.
 
 If it is TCSAFLUSH, the change shall occur after all output written to
@@ -8192,7 +8352,15 @@ shall flush data written but not transmitted.  If @var{action} is
 data written but not transmitted.
 @end deffn
 
-@node Pseudoterminal helper procedures,  , Termios port interface, The termios and miscellaneous library
+@deffn Procedure tcgetsid fd-or-port
+Returns the process group ID of the session for which the terminal
+given by @var{fd-or-port} is the controlling terminal.  It throws an
+error if the terminal is not the controlling terminal of the session
+of the calling process.  This procedure is only available on systems
+that provide @code{tcgetsid}.
+@end deffn
+
+@node Pseudoterminal helper procedures, Miscellaneous procedures, Termios port interface, The termios and miscellaneous library
 @subsection Pseudoterminal helper procedures
 
 A pseudoterminal is a bidirectional communication channel similar to a
@@ -8221,31 +8389,26 @@ on the master pseudoterminal.
 Create a file port for @code{ptsname}, which should probably be
 unbuffered.
 @item
-Use @code{ptsmakeraw} on each pseudoterminal to set its communcation to
+Use @code{ptsmakeraw} on each pseudoterminal to set its communication to
 raw mode, or use @code{tcsetattr!} to modify the communication behavior
 between master and slave if something other than raw mode is expected.
 @end itemize
 
 @deffn Procedure openpt flags
-Returns a unbuffered read/write port for a new master pseudoterminal.
+Returns an unbuffered read/write port for a new master pseudoterminal.
 The @var{flags} is a @code{logior} of zero or more of @code{O_RDWR} and
-@code{O_NOCTTY}.  Usually @code{O_RDWR} is expected.
+@code{O_NOCTTY}, which are Guile's own constants, as used by
+@code{open}.  Usually @code{O_RDWR} is expected.  @code{O_NOCTTY}
+keeps the pseudoterminal from becoming the controlling terminal of
+the process.
 
-It will throw an error is no new pseudoterminal is available.
+It will throw an error if no new pseudoterminal is available.
 @end deffn
 
-@defvr Constant O_RDWR
-Open the pseudoterminal device for both reading and writing.
-@end defvr
-
-@defvr Constant O_NOCTTY
-Do not make this pseudoterminal the controlling terminal for the
-process.
-@end defvr
-
 @deffn Procedure ptsmakeraw fd-or-port
-Given a file descriptor or file port a pseudoterminal device,
-this sets that pseudoterminal to RAW mode.
+Given a file descriptor or file port of a pseudoterminal device,
+this sets that pseudoterminal to RAW mode.  The return value is
+unspecified.
 @end deffn
 
 @deffn Procedure unlockpt fd-or-port
@@ -8273,6 +8436,17 @@ device corresponding to the master pseudoterminal referred to by
 @var{fd-or-port}.  The user ID of the slave is set to the real UID of
 the calling process.  The group ID is set to an unspecified value.
 The mode of the slave is set to 0620 (crw--w----).
+@end deffn
+
+@node Miscellaneous procedures,  , Pseudoterminal helper procedures, The termios and miscellaneous library
+@subsection Miscellaneous procedures
+
+@deffn Procedure wcwidth x
+Returns the number of columns needed to display @var{x}, which is a
+character, a string, a complex character, a list of complex
+characters, or an integer with the @code{A_ALTCHARSET} attribute,
+which is taken to need one column.  Control characters take no
+columns.  It throws an error for any other argument.
 @end deffn
 
 @node Index,  , Curses Reference, Top
