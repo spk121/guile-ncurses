@@ -23,7 +23,7 @@ AC_PREREQ([2.71])
 AC_INIT([GNU Guile-Ncurses],[3.1],[bug-guile-ncurses@gnu.org])
 
 AC_CONFIG_AUX_DIR([build_aux])
-AM_INIT_AUTOMAKE([gnu std-options -Wall])
+AM_INIT_AUTOMAKE([1.16.4 gnu std-options -Wall])
 
 AC_USE_SYSTEM_EXTENSIONS
 AC_CONFIG_HEADERS([config.h])
