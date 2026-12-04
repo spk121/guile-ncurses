@@ -88,7 +88,6 @@
             termios-vmin-set!
 
             ptsmakeraw
-            O_NOCTTY
 
             wcwidth
             ))

@@ -8225,16 +8225,13 @@ between master and slave if something other than raw mode is expected.
 @deffn Procedure openpt flags
 Returns a unbuffered read/write port for a new master pseudoterminal.
 The @var{flags} is a @code{logior} of zero or more of @code{O_RDWR} and
-@code{O_NOCTTY}.  Usually @code{O_RDWR} is expected.  @code{O_RDWR} is
-Guile's own constant, as used by @code{open}.
+@code{O_NOCTTY}, which are Guile's own constants, as used by
+@code{open}.  Usually @code{O_RDWR} is expected.  @code{O_NOCTTY}
+keeps the pseudoterminal from becoming the controlling terminal of
+the process.
 
 It will throw an error is no new pseudoterminal is available.
 @end deffn
-
-@defvr Constant O_NOCTTY
-Do not make this pseudoterminal the controlling terminal for the
-process.
-@end defvr
 
 @deffn Procedure ptsmakeraw fd-or-port
 Given a file descriptor or file port a pseudoterminal device,
