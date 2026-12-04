@@ -258,8 +258,7 @@
      (else #f))))
 
 (define (termios-csize-set! term siz)
-  (let ((c (logand CSIZE (termios-cflag term)))
-        (rest (lognot (logand (lognot CSIZE) (termios-cflag term)))))
+  (let ((rest (logand (lognot CSIZE) (termios-cflag term))))
     (cond
      ((= siz 5) (termios-cflag-set! term (logior rest CS5)))
      ((= siz 6) (termios-cflag-set! term (logior rest CS6)))
