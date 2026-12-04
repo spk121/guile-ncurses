@@ -70,6 +70,13 @@ pkgguileobjectdir = $(guileobjectdir)/ncurses
 pkgguileobject_DATA = $(dist_pkgguilesite_DATA:%.scm=%.go)
 
 $(pkgguileobject_DATA): libguile-ncurses.la
+
+# Install the compiled files after the source files, so that they are
+# newer, and Guile does not ignore them.  The target is named through a
+# variable, so that Automake adds this prerequisite to its own rule
+# instead of replacing the rule.
+guile_install_go_files = install-pkgguileobjectDATA
+$(guile_install_go_files): install-dist_pkgguilesiteDATA
 extra.go: curses.go
 form.go: eti.go
 menu.go: eti.go
@@ -78,7 +85,7 @@ menu.go: eti.go
 GUILEC_FLAGS = -Warity-mismatch -Wformat -Wunused-variable
 
 .scm.go:
-	GUILE_AUTO_COMPILE=0 \
+	$(AM_V_GEN)GUILE_AUTO_COMPILE=0 \
 	LTDL_LIBRARY_PATH=$(abs_builddir)/.libs \
 	$(GUILD) compile --target="$(host)" $(GUILEC_FLAGS) \
 	 -L "$(abs_builddir)/.." -L "$(abs_srcdir)/.." -o "$@" "$<"
