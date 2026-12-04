@@ -525,6 +525,9 @@ gucu_new_menu (SCM items)
 void
 gucu_menu_init_type ()
 {
+  /* Items and menus are freed through deferred frees.  */
+  gucu_init_deferred_free ();
+
   item_fo_type = makeFO (u8sym ("item"),
                          scm_list_1 (u8sym ("data")), gc_free_item);
   scm_c_define_gsubr ("item?", 1, 0, 0, gucu_is_item_p);

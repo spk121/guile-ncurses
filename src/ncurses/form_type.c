@@ -732,6 +732,9 @@ gucu_set_form_fields_x (SCM form, SCM fields)
 void
 gucu_form_init_type ()
 {
+  /* Fields and forms are freed through deferred frees.  */
+  gucu_init_deferred_free ();
+
   field_fo_type = makeFO (u8sym ("field"),
                           scm_list_1 (u8sym ("field")), gc_free_field);
   scm_c_define_gsubr ("field?", 1, 0, 0, gucu_is_field_p);

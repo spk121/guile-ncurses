@@ -940,6 +940,31 @@ gucu_defer_free (gucu_free_func func, void *a, void *b, void *c)
     scm_system_async_mark_for_thread (pending_proc, curses_thread);
 }
 
+/* Set up deferred frees.  This must be called by the initialization
+   of every module that defines a type whose GC free function defers
+   frees, because a program may use, say, (ncurses form) without
+   (ncurses curses).  It also defines %deferred-free-count in the
+   current module.  */
+void
+gucu_init_deferred_free (void)
+{
+  static int first = 1;
+
+  if (first)
+    {
+      pending_proc = scm_permanent_object
+        (scm_c_make_gsubr ("%run-pending-frees", 0, 0, 0,
+                           gucu_run_pending_frees));
+      /* Until initscr or newterm is called, deferred frees are run in
+         the thread that loaded the library.  */
+      curses_thread = scm_gc_protect_object (scm_current_thread ());
+      first = 0;
+    }
+
+  scm_c_define_gsubr ("%deferred-free-count", 0, 0, 0,
+                      gucu_deferred_free_count);
+}
+
 /* Make the current thread the thread that uses curses, in which the
    deferred frees are run.  */
 void
@@ -1409,13 +1434,8 @@ gucu_init_type ()
 
   if (first)
     {
-      pending_proc = scm_permanent_object
-        (scm_c_make_gsubr ("%run-pending-frees", 0, 0, 0,
-                           gucu_run_pending_frees));
-      curses_thread = scm_gc_protect_object (scm_current_thread ());
+      gucu_init_deferred_free ();
 
-      scm_c_define_gsubr ("%deferred-free-count", 0, 0, 0,
-                          gucu_deferred_free_count);
       scm_c_define_gsubr ("mevent?", 1, 0, 0, gucu_is_mevent_p);
 
       screen_fo_type = makeFO (u8sym ("screen"),
