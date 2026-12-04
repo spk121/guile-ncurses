@@ -5296,11 +5296,14 @@ The return value is unspecified.
 @deffnx Procedure setsyx y x
 
 The @code{getsyx} procedure returns the current coordinates of the
-cursor of the virtual screen, @code{curscr}, as a two element list
-@code{(y x)}.  If @code{leaveok!} is set, it returns @code{(-1 -1)}.
+cursor of the virtual screen, where @code{doupdate} will leave the
+terminal's cursor, as a two element list @code{(y x)}.  If
+@code{leaveok!} is set for the virtual screen, it returns
+@code{(-1 -1)}.
 
 The @code{setsyx} procedure sets the cursor of the virtual screen to
-@var{y}, @var{x}.  If both are -1, @code{leaveok!} is set instead.
+@var{y}, @var{x}, and clears @code{leaveok!} for it.  If both are -1,
+it sets @code{leaveok!} instead.
 Its return value is unspecified.
 
 These procedures are meant for library routines that manipulate
@@ -6242,7 +6245,7 @@ May throw an error if the arguments are not windows.
 The @code{stdscr} procedure returns the standard screen, the window
 the size of the terminal that @code{initscr} returns.  It throws an
 error if curses has not been initialized.  The @code{curscr}
-procedure returns the virtual screen, the window that holds what
+procedure returns the physical screen, the window that holds what
 curses believes the terminal looks like.  Each call returns a new
 @code{#<window>} for the same window.
 @end deffn
