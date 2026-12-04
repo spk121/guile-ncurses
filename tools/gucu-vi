@@ -444,6 +444,14 @@ nothing on an empty line, and never join lines."
      ((eqv? k #\G) (goto-bottom! state))
 
      ((eqv? k #\i) (set-state-mode! state 'insert))
+     ;; As in vi, 'a' inserts after the cursor and 'A' at the end of
+     ;; the line; both insert at the start of an empty line.
+     ((eqv? k #\a)
+      (set-state-mode! state 'insert)
+      (set-state-col! state (+ (state-col state) 1)))
+     ((eqv? k #\A)
+      (set-state-mode! state 'insert)
+      (set-state-col! state (string-length (line-at state (state-row state)))))
      ((eqv? k #\o) (open-below! state))
      ((eqv? k #\x) (delete-forward! state))
      ((equal? k KEY_DC) (delete-forward! state))
@@ -523,7 +531,7 @@ nothing on an empty line, and never join lines."
 
 (define (usage prog)
   (format #t "usage: ~a [file]\n" prog)
-  (format #t "Toy vi keys: i o h j k l x dd gg G :w :q :wq :e file\n"))
+  (format #t "Toy vi keys: i a A o h j k l x dd gg G :w :q :wq :e file\n"))
 
 (define (vi-main args)
   (let* ((argv (cdr args))
