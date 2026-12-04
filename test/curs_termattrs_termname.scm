@@ -1,4 +1,4 @@
-;; Copyright 2009, 2010, 2011, 2014, 2016 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2011, 2014, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -21,9 +21,10 @@
 (automake-test
  (let ((win (initscr)))
    (clear win)
-   (refresh win) 
-   (let ((c (longname)))
+   (refresh win)
+   (let ((c (termname)))
      (endwin)
      (newline)
      (format #t "Terminal Name: ~a~%" c)
-     (not (not (string= c "xterm" 0 4 0 4))))))
+     ;; The test environment sets TERM to xterm.
+     (equal? c "xterm"))))

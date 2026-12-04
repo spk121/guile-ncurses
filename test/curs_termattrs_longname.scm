@@ -1,4 +1,4 @@
-;; Copyright 2009, 2010, 2011, 2014, 2016 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2011, 2014, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -22,14 +22,11 @@
 (automake-test
  (let ((win (initscr)))
    (clear win)
-   (refresh win) 
+   (refresh win)
    (let ((c (longname)))
      (endwin)
      (format #t "Long Terminal Name: ~a~%" c)
      (maybe-sleep 1)
-     (not (not (string= c "xterm"
-			0
-			(min (string-length c)
-			     (string-length "xterm"))
-			0
-			(string-length "xterm")))))))
+     ;; The description of xterm differs between terminfo databases,
+     ;; so only check that there is one.
+     (and (string? c) (not (string-null? c))))))

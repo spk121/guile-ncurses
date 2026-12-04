@@ -1,4 +1,4 @@
-;; Copyright 2009, 2010, 2011, 2014, 2016 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2011, 2014, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -17,59 +17,39 @@
 ;; <http://www.gnu.org/licenses/>.
 
 (use-modules (test automake-test-lib)
-             (ncurses curses))
+             (ncurses curses)
+             (ice-9 format)
+             (srfi srfi-1))
 
 (automake-test
  (let ((win (initscr)))
    (start-color!)
    (clear win)
-   (refresh win) 
-   (let ((ta (term-attrs))
-	 (ta2 (logior
-	       A_ALTCHARSET
-	       A_BLINK
-	       A_BOLD
-	       A_DIM
-	       A_COLOR
-	       A_INVIS
-	       ;; A_PROTECT
-	       A_REVERSE
-	       A_STANDOUT
-	       A_UNDERLINE)))
-     (define (yn attrib)
-       (string-append
-	(if (logtest attrib ta)
-	    "yes"
-	    " no")
-	" "
-	(if (logtest attrib ta2)
-	    "yes"
-	    " no")))
-     
+   (refresh win)
+   ;; Each attribute is in term-attrs if the terminal has the
+   ;; capability that turns it on.
+   (let* ((ta (term-attrs))
+          (caps (list (list "ALTCHARSET" A_ALTCHARSET "smacs")
+                      (list "BLINK" A_BLINK "blink")
+                      (list "BOLD" A_BOLD "bold")
+                      (list "DIM" A_DIM "dim")
+                      (list "INVIS" A_INVIS "invis")
+                      (list "PROTECT" A_PROTECT "prot")
+                      (list "REVERSE" A_REVERSE "rev")
+                      (list "STANDOUT" A_STANDOUT "smso")
+                      (list "UNDERLINE" A_UNDERLINE "smul")))
+          (results
+           (cons (list "COLOR" (logtest ta A_COLOR) (has-colors?))
+                 (map (lambda (cap)
+                        (list (car cap)
+                              (logtest ta (cadr cap))
+                              (string? (tiget (caddr cap)))))
+                      caps))))
      (endwin)
      (newline)
-     (format #t "~%")
-     (format #t "Terminal Capabilities~%")
-     (format #t "this term vs xterm~%")
-     (format #t "------------------------------~%")
-     (format #t "  PROTECT ~a~%" (yn A_PROTECT))
-     (format #t "INVISIBLE ~a~%" (yn A_INVIS))
-     (format #t "      ALT ~a~%" (yn A_ALTCHARSET))
-     (format #t "     BOLD ~a~%" (yn A_BOLD))
-     (format #t "      DIM ~a~%" (yn A_DIM))
-     (format #t "    BLINK ~a~%" (yn A_BLINK))
-     (format #t "  REVERSE ~a~%" (yn A_REVERSE))
-     (format #t "UNDERLINE ~a~%" (yn A_UNDERLINE))
-     (format #t " STANDOUT ~a~%" (yn A_STANDOUT))
-     (format #t "    COLOR ~a~%" (yn A_COLOR))
+     (format #t "attribute  term-attrs  terminfo~%")
+     (for-each (lambda (r)
+                 (format #t "~10a ~11a ~a~%" (car r) (cadr r) (caddr r)))
+               results)
      (maybe-sleep 2)
-     (and (logtest ta A_ALTCHARSET)
-	  (logtest ta A_BLINK)
-	  (logtest ta A_BOLD)
-	  (logtest ta A_DIM)
-	  (logtest ta A_COLOR)
-	  (logtest ta A_INVIS)
-	  (not (logtest ta A_PROTECT))
-	  (logtest ta A_REVERSE)
-	  (logtest ta A_STANDOUT)
-	  (logtest ta A_UNDERLINE)))))
+     (every (lambda (r) (eq? (cadr r) (caddr r))) results))))
