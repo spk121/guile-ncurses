@@ -268,6 +268,39 @@ esac
 AM_CONDITIONAL([BUILDING_DLL], [test "$building_dll" = yes])
 AM_CONDITIONAL([BUILDING_SHELL], [test "$building_shell" = yes])
 AM_CONDITIONAL([DLL_VERSION_INFO], [test "$dll_version_info" = yes])
+
+##################
+# Check for symbol visibility
+
+# Only the functions that the Scheme modules pass to load-extension
+# need to be visible outside of the shared library.  Hide everything
+# else when the compiler can.  DLLs export only what is marked
+# dllexport, so they don't need this.
+
+CFLAG_VISIBILITY=
+if test "$building_dll" = no; then
+  AC_CACHE_CHECK([whether the compiler supports -fvisibility=hidden],
+    [gucu_cv_cc_visibility],
+    [gucu_save_CFLAGS=$CFLAGS
+     CFLAGS="$CFLAGS -fvisibility=hidden -Werror"
+     AC_COMPILE_IFELSE(
+       [AC_LANG_PROGRAM(
+         [[extern __attribute__ ((__visibility__ ("hidden"))) int hiddenvar;
+           extern __attribute__ ((__visibility__ ("default"))) int exportedvar;
+           extern __attribute__ ((__visibility__ ("hidden"))) int hiddenfunc (void);
+           extern __attribute__ ((__visibility__ ("default"))) int exportedfunc (void);]],
+         [[]])],
+       [gucu_cv_cc_visibility=yes],
+       [gucu_cv_cc_visibility=no])
+     CFLAGS=$gucu_save_CFLAGS])
+  if test "$gucu_cv_cc_visibility" = yes; then
+    CFLAG_VISIBILITY=-fvisibility=hidden
+    AC_DEFINE([HAVE_VISIBILITY], [1],
+              [Define if the compiler supports the visibility attribute
+               and -fvisibility=hidden.])
+  fi
+fi
+AC_SUBST([CFLAG_VISIBILITY])
 ##################
 # Check for libraries
 

@@ -34,7 +34,7 @@ libguile_ncurses_la_SOURCES = curs_const.c		\
 	unicode.c unicode.h visibility.h
 
 AM_CPPFLAGS = $(GUILE_CFLAGS)
-AM_CFLAGS =
+AM_CFLAGS = $(CFLAG_VISIBILITY)
 
 if WARN
 AM_CFLAGS += -Wall -Wextra -Wstrict-prototypes	\
