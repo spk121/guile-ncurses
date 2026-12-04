@@ -1,7 +1,7 @@
 /*
   unicode.c
 
-  Copyright 2009, 2010, 2014, 2016 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2014, 2016, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -25,7 +25,6 @@
 #include "unicode.h"
 #include "gucuconfig.h"
 
-#ifdef GUILE_CHARS_ARE_UCS4
 #include <assert.h>
 #if defined(_WIN32) || defined(__WIN32__) && !defined(__CYGWIN__)
 #define WIN32_LEAN_AND_MEAN
@@ -222,4 +221,3 @@ codepoint_to_wchar (uint32_t codepoint, wchar_t *p_c)
   return 1;
 }
 
-#endif

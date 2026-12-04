@@ -56,7 +56,6 @@ port_read (void *cookie, char *buf, size_t siz)
 {
   SCM port = PTR2SCM (cookie);
 
-#ifdef GUILE_CHARS_ARE_UCS4
   int c;
   if (siz >= 1)
     {
@@ -73,24 +72,6 @@ port_read (void *cookie, char *buf, size_t siz)
     }
   else
     return PORT_ERR;
-#else
-  /* For Guile 1.8.x, we use scm_read_char so we can preserve line
-     and column information.  */
-  SCM c;
-  if (siz >= 1)
-    {
-      c = scm_read_char (port);
-
-      if (scm_is_true (scm_eof_object_p (c)))
-        return 0;
-      else
-        buf[0] = scm_to_char (c);
-
-      return 1;
-    }
-  else
-    return PORT_ERR;
-#endif
 }
 
 static ssize_t
@@ -98,7 +79,6 @@ port_write (void *cookie, const char *buf, size_t siz)
 {
   SCM port = PTR2SCM (cookie);
 
-#ifdef GUILE_CHARS_ARE_UCS4
   if (siz > SSIZE_MAX)
     {
       scm_c_write (port, buf, SSIZE_MAX);
@@ -109,18 +89,6 @@ port_write (void *cookie, const char *buf, size_t siz)
       scm_c_write (port, buf, siz);
       return siz;
     }
-#else
-  {
-    size_t i;
-
-    for (i = 0; i < siz; i++)
-      {
-        scm_write_char (SCM_MAKE_CHAR (buf[i]), port);
-      }
-  }
-
-  return siz;
-#endif
 }
 
 static int

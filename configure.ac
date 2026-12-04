@@ -271,26 +271,11 @@ AM_CONDITIONAL([DLL_VERSION_INFO], [test "$dll_version_info" = yes])
 ##################
 # Check for libraries
 
-AC_MSG_CHECKING([if guile can handle UCS4 characters])
-GUILE_CHECK([ac_cv_guile_ucs4],
-            [(= 32764 (false-if-exception (char->integer (integer->char 32764))))])
-if test "$ac_cv_guile_ucs4" = 0
-then
-  ac_cv_guile_ucs4=yes
-else
-  ac_cv_guile_ucs4=no
-fi
-AC_MSG_RESULT([$ac_cv_guile_ucs4])
-AM_CONDITIONAL([UCS4],[test "$ac_cv_guile_ucs4" = yes])
-
-if test "$ac_cv_guile_ucs4" = yes
-then
-  AC_CHECK_HEADER([uniconv.h],
-                  [AC_DEFINE([HAVE_UNICONV_H],
-                             [1],
-                             [Define if you have uniconv.h])],
-                  [AC_MSG_FAILURE([uniconv.h could not be found])])
-fi
+AC_CHECK_HEADER([uniconv.h],
+                [AC_DEFINE([HAVE_UNICONV_H],
+                           [1],
+                           [Define if you have uniconv.h])],
+                [AC_MSG_FAILURE([uniconv.h could not be found])])
 
 
 AC_ARG_ENABLE([warnings],
@@ -391,7 +376,7 @@ AS_IF([test "x$enable_hardening" = xyes],
 
 ##################
 # Check for C library functions
-AC_CHECK_FUNCS([cfmakeraw fopencookie ptsname posix_openpt grantpt unlockpt tcgetsid wcwidth])
+AC_CHECK_FUNCS([cfmakeraw fopencookie ptsname posix_openpt grantpt unlockpt tcgetsid])
 
 # Check for ncurses library functions
 AC_CHECK_FUNCS([key_defined term_attrs set_tabsize is_pad is_subwin form_driver_w wgetdelay has_mouse])

@@ -167,7 +167,6 @@ _scm_xchar_from_cchar (cchar_t * x)
 
   for (i = 0; i < len; i++)
     {
-#ifdef GUILE_CHARS_ARE_UCS4
       {
         uint32_t cp;
         ret = wchar_to_codepoint (wch[i], &cp);
@@ -176,15 +175,6 @@ _scm_xchar_from_cchar (cchar_t * x)
         else
           element = SCM_MAKE_CHAR (cp);
       }
-#else
-      {
-        int b = wctob ((wint_t) wch[i]);
-        if (b == EOF)
-          element = SCM_MAKE_CHAR (GUCU_REPLACEMENT_CHAR);
-        else
-          element = SCM_MAKE_CHAR ((unsigned char) b);
-      }
-#endif
       element_list = scm_list_1 (element);
       total_list = scm_append (scm_list_2 (total_list, element_list));
     }
@@ -206,7 +196,6 @@ _scm_xchar_from_chtype (chtype x)
   color_pair = PAIR_NUMBER (x);
   c = x & A_CHARTEXT;
 
-#ifdef GUILE_CHARS_ARE_UCS4
   {
     int ret;
     uint32_t cp;
@@ -220,10 +209,6 @@ _scm_xchar_from_chtype (chtype x)
         scm_list_3 (_scm_from_attr (attr), scm_from_short (color_pair),
                     SCM_MAKE_CHAR (cp));
   }
-#else
-  total_list = scm_list_3 (_scm_from_attr (attr), scm_from_short (color_pair),
-                           SCM_MAKE_CHAR (c));
-#endif
 
   return total_list;
 
@@ -233,7 +218,6 @@ _scm_xchar_from_chtype (chtype x)
 SCM
 _scm_schar_from_char (char c)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
   int ret;
   uint32_t cp;
 
@@ -242,16 +226,12 @@ _scm_schar_from_char (char c)
     return SCM_BOOL_F;
 
   return SCM_MAKE_CHAR (cp);
-#else
-  return SCM_MAKE_CHAR (c);
-#endif
 }
 
 /* Converts a libc wide character to a Guile characters */
 SCM
 _scm_schar_from_wchar (wchar_t ch)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
   int ret;
   uint32_t cp;
 
@@ -260,13 +240,6 @@ _scm_schar_from_wchar (wchar_t ch)
     return SCM_BOOL_F;
 
   return SCM_MAKE_CHAR (cp);
-#else
-  int b = wctob ((wint_t) ch);
-  if (b == EOF)
-    return SCM_BOOL_F;
-
-  return SCM_MAKE_CHAR ((unsigned char) b);
-#endif
 }
 
 #ifdef HAVE_NCURSESW
@@ -289,7 +262,6 @@ _scm_xchar_to_cchar (SCM x)
     {
       member = scm_list_ref (x, scm_from_int (i));
 
-#ifdef GUILE_CHARS_ARE_UCS4
       {
         int ret;
         uint32_t codepoint;
@@ -308,22 +280,6 @@ _scm_xchar_to_cchar (SCM x)
             break;
           }
       }
-#else
-      {
-        wint_t wint;
-        wint = btowc ((int) SCM_CHAR (member));
-        if (wint == WEOF)
-          {
-            wch[i - 2] = GUCU_REPLACEMENT_WCHAR;
-            wch[i - 1] = L'\0';
-            break;
-          }
-        else
-          {
-            wch[i - 2] = (wchar_t) wint;
-          }
-      }
-#endif
     }
   wch[len - 2] = L'\0';
 
@@ -344,7 +300,6 @@ _scm_xchar_to_chtype (SCM x)
   short color_pair;
   char c;
 
-#ifdef GUILE_CHARS_ARE_UCS4
   int ret;
   uint32_t codepoint;
 
@@ -360,14 +315,6 @@ _scm_xchar_to_chtype (SCM x)
   color_pair = scm_to_short (scm_list_ref (x, scm_from_int (1)));
   ch = ch | attr | COLOR_PAIR (color_pair);
 
-#else
-  assert (_scm_is_xchar (x));
-
-  c = SCM_CHAR (scm_list_ref (x, scm_from_int (2)));
-  attr = _scm_to_attr (scm_list_ref (x, scm_from_int (0)));
-  color_pair = scm_to_short (scm_list_ref (x, scm_from_int (1)));
-  ch = (chtype) (unsigned char) c | attr | COLOR_PAIR (color_pair);
-#endif
 
   return ch;
 
@@ -376,7 +323,6 @@ _scm_xchar_to_chtype (SCM x)
 wchar_t
 _scm_schar_to_wchar (SCM x)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
   int ret;
   wchar_t c;
   uint32_t codepoint;
@@ -389,22 +335,11 @@ _scm_schar_to_wchar (SCM x)
     return GUCU_REPLACEMENT_WCHAR;
 
   return c;
-#else
-  wint_t wc;
-
-  assert (SCM_CHARP (x));
-  wc = btowc ((int) SCM_CHAR (x));
-  if (wc == WEOF)
-    return GUCU_REPLACEMENT_WCHAR;
-
-  return (wchar_t) wc;
-#endif
 }
 
 char
 _scm_schar_to_char (SCM x)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
   int ret;
   char c;
   uint32_t codepoint;
@@ -417,10 +352,6 @@ _scm_schar_to_char (SCM x)
     return GUCU_REPLACEMENT_CHAR;
 
   return c;
-#else
-  assert (SCM_CHARP (x));
-  return SCM_CHAR (x);
-#endif
 }
 
 SCM

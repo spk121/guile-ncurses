@@ -492,9 +492,6 @@
             del-panel!
             ))
 
-(if (string=? "1.8" (string-take (version) 3))
-    (use-syntax (ice-9 syncase)))
-
 ;;; The xchar type library
 
 ;; The xchar type -- a Guile version of the NCurses cchar_t
@@ -621,8 +618,6 @@ name of the character as as string."
               (drop x 2)))
 
 
-;; Guile 1.8.x's equal? is sufficient to compare two xchars, but,
-;; Guile 1.6.x's equal? always returns false when comparing two xchars
 (define (xchar-equal? a b)
   "A comparison predicate for complex characters"
   (and

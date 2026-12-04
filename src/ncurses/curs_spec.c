@@ -44,14 +44,12 @@ License along with Guile-Ncurses.  If not, see
 #include <ncursesw/term.h>
 #endif
 
-#ifdef GUILE_CHARS_ARE_UCS4
 /* Work around unistring bug */
 #ifndef _UNUSED_PARAMETER_
 #define _UNUSED_PARAMETER_
 #endif
 
 #include <unistr.h>
-#endif
 
 #include "curs_spec.h"
 #include "type.h"
