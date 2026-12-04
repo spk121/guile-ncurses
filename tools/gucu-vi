@@ -32,7 +32,8 @@ GUILE_AUTO_COMPILE=0 exec guile -s "$0" "$@"
 ;; ------------------------------------------------------------------
 
 (define-record-type <editor-state>
-  (make-state lines filename modified? mode cmdline message row col top pending)
+  (make-state lines filename modified? mode cmdline message row col top pending
+              empty-file?)
   editor-state?
   (lines     state-lines     set-state-lines!)
   (filename  state-filename  set-state-filename!)
@@ -43,10 +44,13 @@ GUILE_AUTO_COMPILE=0 exec guile -s "$0" "$@"
   (row       state-row       set-state-row!)
   (col       state-col       set-state-col!)
   (top       state-top       set-state-top!)
-  (pending   state-pending   set-state-pending!))
+  (pending   state-pending   set-state-pending!)
+  ;; True when the buffer stands for a file with no lines, as opposed
+  ;; to a file with one empty line.  Both are shown as one empty line.
+  (empty-file? state-empty-file? set-state-empty-file!))
 
 (define (make-initial-state)
-  (make-state '("") #f #f 'normal "" "" 0 0 0 #f))
+  (make-state '("") #f #f 'normal "" "" 0 0 0 #f #t))
 
 ;; ------------------------------------------------------------------
 ;; Utility functions
@@ -151,11 +155,12 @@ the C0 and C1 control characters, except tab."
                   (loop (cons line acc)))))))
       (set-state-message! state (string-append "Loaded " filename)))
     (lambda args
-      (set-state-lines! state '(""))
+      (set-state-lines! state '())
       (set-state-message! state
                           (if (file-exists? filename)
                               (string-append "Can't read " filename)
                               (string-append filename " [New File]")))))
+  (set-state-empty-file! state (null? (state-lines state)))
   (when (null? (state-lines state))
     (set-state-lines! state '("")))
   (set-state-row! state 0)
@@ -164,18 +169,23 @@ the C0 and C1 control characters, except tab."
   (set-state-modified! state #f))
 
 (define (save-file! state filename)
-  "Write the buffer to FILENAME, ending each line with a newline.  An
-empty buffer is written as an empty file.  Return #t if it was
-written; otherwise, show the error and return #f."
+  "Write the buffer to FILENAME, ending each line with a newline.  A
+buffer that stands for a file with no lines, and has not been changed,
+is written as an empty file.  Return #t if it was written; otherwise,
+show the error and return #f."
   (catch #t
     (lambda ()
-      (call-with-output-file filename
-        (lambda (p)
-          (unless (equal? (state-lines state) '(""))
-            (for-each (lambda (line)
-                        (display line p)
-                        (newline p))
-                      (state-lines state)))))
+      (let ((no-lines? (and (state-empty-file? state)
+                            (not (state-modified? state))
+                            (equal? (state-lines state) '("")))))
+        (call-with-output-file filename
+          (lambda (p)
+            (unless no-lines?
+              (for-each (lambda (line)
+                          (display line p)
+                          (newline p))
+                        (state-lines state)))))
+        (set-state-empty-file! state no-lines?))
       (set-state-modified! state #f)
       (set-state-message! state (string-append "Wrote " filename))
       #t)
