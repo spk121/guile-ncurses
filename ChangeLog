@@ -1,5 +1,49 @@
 Michael Gran <spk121@yahoo.com>	2026-12-04
 
+    Mention the wcwidth fix in NEWS
+    
+    * NEWS: Say that wcwidth accepts a single complex character.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Fix wcwidth for a single complex character
+    
+    wcwidth passed the list of characters of a complex character to
+    %strwidth, which takes a string, so it threw a wrong-type-arg error.
+    
+    * src/ncurses/extra.scm (wcwidth): Make a string from the characters
+    of a complex character.
+    * test/extra_wcwidth.scm: New test.
+    * test/Makefile.am (NOTERMTESTS): Add extra_wcwidth.scm.
+    * doc/guile-ncurses.texi (wcwidth): Rewrap.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    List the procedures that accept a form freed by free-form
+    
+    The manual said that every procedure that takes a form throws an
+    error for one freed by free-form.  But form-fields returns an empty
+    list for it, form-win and form-sub return #f, and free-form does
+    nothing.
+    
+    * doc/guile-ncurses.texi (free-form): List the exceptions.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
+    Say that getsyx and setsyx use the virtual screen, not curscr
+    
+    getsyx and setsyx work on the virtual screen, newscr, which the
+    library does not export.  The manual named it as curscr, and called
+    curscr the virtual screen, though curscr is the physical screen: what
+    curses believes the terminal shows.
+    
+    * doc/guile-ncurses.texi (getsyx, setsyx): Do not name curscr.  Say
+    where the cursor of the virtual screen is used, and that setsyx
+    clears leaveok!.
+    (curscr): Call it the physical screen.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
     Mention the exported symbols in NEWS
     
     * NEWS: Say that the shared library exports only the load-extension
