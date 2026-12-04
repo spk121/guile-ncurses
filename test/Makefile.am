@@ -320,6 +320,7 @@ WIDETESTS = \
  curs_border_vline_unicode.scm \
  curs_getch_getch_unicode.scm \
  curs_getstr_getnstr_unicode.scm \
+ curs_instr_combining_unicode.scm \
  form_new_unicode.scm
 
 TERMIOSTESTS = \
