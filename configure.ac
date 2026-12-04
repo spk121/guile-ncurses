@@ -194,23 +194,6 @@ else
                  [AC_MSG_ERROR([the ncurses panelw library is required])])
 fi
 
-AS_IF([test "$with_ncursesw" = check],
-      [AC_SEARCH_LIBS([initscr], [ncursesw],
-                      [AC_DEFINE([HAVE_NCURSESW],
-                                 [1],
-                                 [Define if you have libncursesw])
-                       with_ncursesw=yes],
-                      [AC_MSG_FAILURE([--with-ncursesw was given, but, test for ncursesw failed])])])
-
-AS_IF([test "$with_ncursesw" = no],
-      [AC_SEARCH_LIBS([initscr], [ncurses],
-                      [AC_DEFINE([HAVE_NCURSES],
-                                 [1],
-                                 [Define if you have libncurses])],
-                      [AC_MSG_FAILURE([the ncurses library was not found])])])
-
-AM_CONDITIONAL([WIDE], [test "$with_ncursesw" = yes])
-
 AC_MSG_NOTICE([checking for term.h])
 
 have_ncursesw_term_h=no
