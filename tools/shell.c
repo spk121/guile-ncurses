@@ -304,7 +304,7 @@ inner_main (void *data, int argc, char **argv)
         {
           printf ("guile-ncurses-shell 0.8\n"
 		  "Copyright (C) 2009, 2010, 2011, 2013, 2014, 2016 Free Software Foundation, Inc.\n"
-		  "License LGPLv3+: GNU LGPL version 3 or later <http://www.gnu.org/licenses/lgpl.html>"
+		  "License LGPLv3+: GNU LGPL version 3 or later <http://www.gnu.org/licenses/lgpl.html>\n"
 		  "This is free software: you are free to change and redistribute it.\n"
 		  "There is NO WARRANTY, to the extent permitted by law.\n");
           return;
