@@ -315,7 +315,7 @@ range for T is 0 to 25.5, with a useful resolution of 0.1 seconds."
    ((and (integer? x) (logtest x A_ALTCHARSET))
     1)
    ((xchar? x)
-    (%strwidth (xchar-chars x)))
+    (%strwidth (apply string (xchar-chars x))))
    ((string? x)
     (%strwidth x))
    ((and (list? x) (every xchar? x))

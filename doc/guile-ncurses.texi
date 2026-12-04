@@ -8445,8 +8445,8 @@ The mode of the slave is set to 0620 (crw--w----).
 Returns the number of columns needed to display @var{x}, which is a
 character, a string, a complex character, a list of complex
 characters, or an integer with the @code{A_ALTCHARSET} attribute,
-which is taken to need one column.  Control characters take no columns.  It throws an error for
-any other argument.
+which is taken to need one column.  Control characters take no
+columns.  It throws an error for any other argument.
 @end deffn
 
 @node Index,  , Curses Reference, Top
