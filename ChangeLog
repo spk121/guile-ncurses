@@ -1,5 +1,29 @@
 Michael Gran <spk121@yahoo.com>	2026-12-04
 
+    Keep port errors from escaping the fopencookie callbacks
+    
+    putwin and getwin give ncurses a FILE * whose callbacks use the
+    caller's Guile port.  An exception thrown by the port, such as a
+    failing write, jumped out of the C library in the middle of putwin,
+    getwin or fclose, and leaked the stream.
+    
+    Now the callbacks catch the exception and fail, and do not use the
+    port again.  The stream is closed, and then the exception is thrown
+    again.
+    
+    * src/ncurses/curs_port.c (struct port_cookie, struct port_op): New
+    types.
+    (port_cookie_init, port_cookie_rethrow, port_op_handler, port_op_run)
+    (port_read_body, port_write_body, port_seek_body): New functions.
+    (port_read, port_write, port_seek): Use the port under scm_c_catch,
+    and fail once the port has failed.
+    (gucu_getwin, gucu_putwin): Pass a port_cookie, and throw its
+    exception after closing the stream.
+    * test/curs_util_putwin_port_error.scm: New test.
+    * test/Makefile.am (NARROWTESTS): Add it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-04
+
     Remove the READMEs for Cygwin, MinGW and OpenBSD
     
     Cygwin needs no special steps to build, and MinGW and OpenBSD are not
