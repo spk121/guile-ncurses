@@ -55,6 +55,36 @@ GUILE_AUTO_COMPILE=0 exec guile -s "$0" "$@"
 (define (clamp n lo hi)
   (max lo (min hi n)))
 
+;; A tab is shown as this many spaces.
+(define tab-width 4)
+
+(define (char-display-width ch)
+  (if (char=? ch #\tab) tab-width 1))
+
+(define (expand-tabs line)
+  "Return LINE with each tab replaced by TAB-WIDTH spaces."
+  (string-concatenate
+   (map (lambda (ch)
+          (if (char=? ch #\tab)
+              (make-string tab-width #\space)
+              (string ch)))
+        (string->list line))))
+
+(define (display-column line col)
+  "Return the screen column at which the character at index COL of
+LINE is shown."
+  (let loop ((i 0) (x 0))
+    (if (or (>= i col) (>= i (string-length line)))
+        x
+        (loop (+ i 1) (+ x (char-display-width (string-ref line i)))))))
+
+(define (insertable-char? ch)
+  "Return true if CH may be inserted into the text: any character but
+the C0 and C1 control characters, except tab."
+  (let ((n (char->integer ch)))
+    (or (char=? ch #\tab)
+        (not (or (< n #x20) (<= #x80 n #x9f))))))
+
 (define (trim s)
   (string-trim-both s))
 
@@ -262,7 +292,7 @@ nothing on an empty line, and never join lines."
       (let ((buf-y (+ (state-top state) screen-y)))
         (move win screen-y 0)
         (if (< buf-y (line-count state))
-            (let* ((line (line-at state buf-y))
+            (let* ((line (expand-tabs (line-at state buf-y)))
                    (shown (if (> (string-length line) cols)
                               (substring line 0 cols)
                               line)))
@@ -301,7 +331,9 @@ nothing on an empty line, and never join lines."
                                   (+ 1 (string-length (state-cmdline state)))))
         (move win
               (- (state-row state) (state-top state))
-              (min (- cols 1) (state-col state))))
+              (min (- cols 1)
+                   (display-column (line-at state (state-row state))
+                                   (state-col state)))))
     (refresh win)))
 
 ;; ------------------------------------------------------------------
@@ -429,7 +461,7 @@ nothing on an empty line, and never join lines."
    ((equal? k KEY_UP)    (set-state-row! state (max 0 (- (state-row state) 1))))
    ((equal? k KEY_DOWN)  (set-state-row! state (+ (state-row state) 1)))
 
-   ((char? k)
+   ((and (char? k) (insertable-char? k))
     (insert-char! state k))
 
    (else #t))
