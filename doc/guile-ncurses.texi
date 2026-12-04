@@ -309,6 +309,7 @@ The termios and miscellaneous library: @code{(ncurses extra)}
 * Standard termios functions::
 * Termios port interface::
 * Pseudoterminal helper procedures::
+* Miscellaneous procedures::
 
 @end detailmenu
 @end menu
@@ -3421,6 +3422,15 @@ current terminal.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure screen? x
+Returns @code{#t} if @var{x} is a screen, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure screen=? screen1 screen2
+Returns @code{#t} if @var{screen1} and @var{screen2} refer to the same
+terminal, and @code{#f} otherwise.
+@end deffn
+
 @findex delscreen
 @findex endwin
 
@@ -3576,6 +3586,13 @@ There are a set of primitives to operate directly on complex characters.
 @deffn Procedure xchar? c
 
 Returns @code{#t} if @var{c} is a complex character.
+
+@end deffn
+
+@deffn Procedure xchar-equal? c1 c2
+
+Returns @code{#t} if the complex characters @var{c1} and @var{c2}
+have the same attributes, color pair, and list of characters.
 
 @end deffn
 
@@ -3959,6 +3976,18 @@ The routine @code{attr-get} returns the current attribute and color
 pair for the given window.  They are returned as a list containing two
 elements.  The first element is a bitmap containing all the
 attributes.  The second element is the color pair alone.
+
+@end deffn
+
+@deffn Procedure attr->list attr
+
+Returns a list of symbols naming the attributes in @var{attr}, an
+integer that is a @code{logior} of @code{A_XXX} constants, such as the
+first element of the list returned by @code{attr-get}.  The symbols
+are @code{altcharset}, @code{blink}, @code{bold}, @code{dim},
+@code{invis}, @code{protect}, @code{inverse}, @code{standout},
+@code{underline}, @code{horizontal}, @code{left}, @code{low},
+@code{right}, @code{top}, and @code{vertical}.
 
 @end deffn
 
@@ -4842,6 +4871,11 @@ returned.
 The other two procedures return the x and y respectively.
 @end deffn
 
+@deffn Procedure getparent win
+Returns the parent window of @var{win}, if @var{win} is a subwindow,
+or @code{#f} otherwise.
+@end deffn
+
 @deffn Procedure getbegyx win
 @deffnx Procedure getbegx win
 @deffnx Procedure getbegy win
@@ -5254,6 +5288,29 @@ The procedure is used to sleep for @var{ms} milliseconds.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure getsyx
+@deffnx Procedure setsyx y x
+
+The @code{getsyx} procedure returns the current coordinates of the
+cursor of the virtual screen, @code{curscr}, as a two element list
+@code{(y x)}.  If @code{leaveok!} is set, it returns @code{(-1 -1)}.
+
+The @code{setsyx} procedure sets the cursor of the virtual screen to
+@var{y}, @var{x}.  If both are -1, @code{leaveok!} is set instead.
+Its return value is unspecified.
+
+These procedures are meant for library routines that manipulate
+curses windows but do not want to change the position of the cursor.
+@end deffn
+
+@deffn Procedure mvcur oldrow oldcol newrow newcol
+
+The @code{mvcur} procedure sends the commands that move the cursor of
+the terminal from @var{oldrow}, @var{oldcol} to @var{newrow},
+@var{newcol}, without regard to the cursor positions of any windows.
+It returns @code{OK} on success or @code{ERR} on failure.
+@end deffn
+
 @node Mouse handling, Moving the cursor , Low-level routines, The basic curses library
 @subsection Mouse handling
 
@@ -5351,6 +5408,11 @@ the list will be screen-relative character-cell coordinates.  The
 returned state mask will have exactly one bit set to indicate the
 event type.
 
+@end deffn
+
+@deffn Procedure mevent? x
+Returns @code{#t} if @var{x} is a mouse event, as returned by
+@code{getmouse}, and @code{#f} otherwise.
 @end deffn
 
 @deffn Procedure ungetmouse mouse-event
@@ -5770,8 +5832,10 @@ window.
 
 
 @deffn Procedure noutrefresh win
+@deffnx Procedure nooutrefresh win
 
-Copies the named window @var{win} to the virtual screen
+Copies the named window @var{win} to the virtual screen.
+@code{nooutrefresh} is another name for @code{noutrefresh}.
 
 @end deffn
 
@@ -6172,6 +6236,16 @@ about the same window, and @code{#f} otherwise.
 May throw an error if the arguments are not windows.
 @end deffn
 
+@deffn Procedure stdscr
+@deffnx Procedure curscr
+The @code{stdscr} procedure returns the standard screen, the window
+the size of the terminal that @code{initscr} returns.  It throws an
+error if curses has not been initialized.  The @code{curscr}
+procedure returns the virtual screen, the window that holds what
+curses believes the terminal looks like.  Each call returns a new
+@code{#<window>} for the same window.
+@end deffn
+
 @deffn Procedure newwin nlines ncols begin-y begin-x #:key panel
 @cindex Windows, creation
 
@@ -6315,6 +6389,12 @@ window.
 The return value is unspecified.
 @end deffn
 
+@deffn Procedure is-syncok? win
+
+Returns @code{#t} if @code{syncok!} has been set for @var{win}, and
+@code{#f} otherwise.
+@end deffn
+
 @deffn Procedure syncdown win
 
 @findex refresh
@@ -6409,6 +6489,15 @@ integer, string, or boolean will be returned depending on the
 capability.  If a capability by that name is not found, @code{#f} will
 be returned.  It is not possible to distinguish between capabilities
 that are false, and capabilities that are not present.
+@end deffn
+
+@deffn Procedure use-extended-names enable
+@cindex Terminfo
+If @var{enable} is @code{#t}, the terminfo database may contain
+user-defined, nonstandard capabilities; if it is @code{#f}, they are
+ignored.  This must be called before @code{initscr}, @code{newterm}
+or @code{setupterm}.  It returns @code{#t} if extended names were
+previously enabled, and @code{#f} otherwise.
 @end deffn
 
 @node Function key labels library, The curses panel library, The basic curses library, Curses Reference
@@ -6662,6 +6751,16 @@ operates and is presented.
 Returns a new allocated menu item of type with a given @var{name} and
 @var{description}.  It can throw an error if the strings are too large
 or if a memory allocation error occurs.
+@end deffn
+
+@deffn Procedure item? x
+Returns @code{#t} if @var{x} is a menu item, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure item=? item1 item2
+Returns @code{#t} if @var{item1} and @var{item2} refer to the same
+menu item, and @code{#f} otherwise.  It throws a
+@code{wrong-type-arg} error if either argument is not a menu item.
 @end deffn
 
 @deffn Procedure set-current-item! menu item
@@ -6965,9 +7064,25 @@ This procedure returns @code{E_OK}, @code{E_SYSTEM_ERROR},
 out-of-range argument, or @code{E_POSTED} if the menu is already posted.
 @end deffn
 
+@deffn Procedure menu-request-name request
+@deffnx Procedure menu-request-by-name name
+The procedure @code{menu-request-name} returns the printable name of
+the menu driver request code @var{request}, without its @code{REQ_}
+prefix, such as @code{"LEFT_ITEM"} for @code{REQ_LEFT_ITEM}.  It
+throws an @code{out-of-range} error if @var{request} is not a request
+code.  The procedure @code{menu-request-by-name} returns the request
+code whose name is the string @var{name}, or @code{E_NO_MATCH} if
+there is none.
+@end deffn
+
 @deffn Procedure menu-format
 This procedure returns a two-element list containing the display size
 of the menu in rows and columns
+@end deffn
+
+@deffn Procedure menu-itemlen menu
+Returns the width, in columns, of one item of @var{menu}, including
+its name, its description, and the spacing between them.
 @end deffn
 
 @node Menu mark strings,  , Menu sizes, Menu Procedures
@@ -6999,6 +7114,15 @@ Given a list of items, where each item was created by the procedure
 @code{new-item}, the procedure @code{new-menu} returns a menu.
 
 If the menu cannot be created, an error is thrown.
+@end deffn
+
+@deffn Procedure menu? x
+Returns @code{#t} if @var{x} is a menu, and @code{#f} otherwise.
+@end deffn
+
+@deffn Procedure menu=? menu1 menu2
+Returns @code{#t} if @var{menu1} and @var{menu2} refer to the same
+menu, and @code{#f} otherwise.
 @end deffn
 
 @node Menu options,  , Menu creation , The curses menu library
@@ -7584,7 +7708,12 @@ the field page bit are not copied.
 
 @deffn Procedure free-field field
 This explicitly releases the buffer in field, instead of waiting for
-the garbage collector to take care of it.
+the garbage collector to take care of it.  It throws a
+@code{wrong-type-arg} error if @var{field} is not a field.
+@end deffn
+
+@deffn Procedure field? x
+Returns @code{#t} if @var{x} is a field, and @code{#f} otherwise.
 @end deffn
 
 @subsection Setting and getting field options
@@ -7643,10 +7772,12 @@ of input.  The user will not be able to move off the field if it
 contains invalid input.
 
 @deffn Procedure set-field-type! field type @dots{}
+@deffnx Procedure set-field-type field type @dots{}
 @deffnx Procedure field-type field
 The procedure @code{set-field-type!} declares a data type for a given
-form field.  The procedure @code{field-type} returns the declared data
-type.  The input @var{type} is a symbol that is one of the following
+form field.  @code{set-field-type} is another name for
+@code{set-field-type!}.  The procedure @code{field-type} returns the
+declared data type.  The input @var{type} is a symbol that is one of the following
 list.  This is the type checked by validation functions.  The
 predefined types are as follows:
 
@@ -7706,6 +7837,26 @@ type may not be available in other curses implementations.
 @deffn Procedure new-form fields
 Creates a new form given a list that contains fields.  The fields are
 created using @code{new-field}.
+@end deffn
+
+@deffn Procedure form? x
+Returns @code{#t} if @var{x} is a form that has not been freed, and
+@code{#f} otherwise.
+@end deffn
+
+@deffn Procedure form-fields form
+Returns the list of the fields connected to @var{form}, or the empty
+list if it has none.
+@end deffn
+
+@deffn Procedure free-form form
+This explicitly frees @var{form}, instead of waiting for the garbage
+collector to take care of it.  A posted form is unposted first.  Its
+fields are disconnected from it, but they are not freed.  Afterwards,
+@var{form} is no longer a form: @code{form?} returns @code{#f} for it,
+and the procedures that take a form throw a @code{wrong-type-arg}
+error for it.  @code{free-form} throws a @code{wrong-type-arg} error
+if @var{form} is not a form.
 @end deffn
 
 @node Form pagination functions, Setting and getting form options, Creating forms, The curses form library
@@ -7836,6 +7987,7 @@ have approximately the same name and arguments as the termios functions.
 * Standard termios functions::
 * Termios port interface::
 * Pseudoterminal helper procedures::
+* Miscellaneous procedures::
 @end menu
 
 @node Termios introduction, Standard termios functions, The termios and miscellaneous library, The termios and miscellaneous library
@@ -8003,6 +8155,15 @@ terminal.
 Given @var{term} of type @code{#<termios>}, these procedures get and
 set the number of bits in the character size: either 5, 6, 7, or
 8.
+@end deffn
+
+@deffn Procedure termios-makeraw! term
+Given @var{term} of type @code{#<termios>}, this procedure sets it for
+raw input and output, as the C function @code{cfmakeraw} does: input
+is available character by character, echoing is disabled, special
+processing of input and output characters is disabled, and
+characters are 8 bits.  A read returns as soon as one character is
+available.  The return value is unspecified.
 @end deffn
 
 @deffn Procedure termios-veof-get term
@@ -8188,7 +8349,15 @@ shall flush data written but not transmitted.  If @var{action} is
 data written but not transmitted.
 @end deffn
 
-@node Pseudoterminal helper procedures,  , Termios port interface, The termios and miscellaneous library
+@deffn Procedure tcgetsid fd-or-port
+Returns the process group ID of the session for which the terminal
+given by @var{fd-or-port} is the controlling terminal.  It throws an
+error if the terminal is not the controlling terminal of the session
+of the calling process.  This procedure is only available on systems
+that provide @code{tcgetsid}.
+@end deffn
+
+@node Pseudoterminal helper procedures, Miscellaneous procedures, Termios port interface, The termios and miscellaneous library
 @subsection Pseudoterminal helper procedures
 
 A pseudoterminal is a bidirectional communication channel similar to a
@@ -8263,6 +8432,17 @@ device corresponding to the master pseudoterminal referred to by
 @var{fd-or-port}.  The user ID of the slave is set to the real UID of
 the calling process.  The group ID is set to an unspecified value.
 The mode of the slave is set to 0620 (crw--w----).
+@end deffn
+
+@node Miscellaneous procedures,  , Pseudoterminal helper procedures, The termios and miscellaneous library
+@subsection Miscellaneous procedures
+
+@deffn Procedure wcwidth x
+Returns the number of columns needed to display @var{x}, which is a
+character, a string, a complex character, a list of complex
+characters, or an integer with the @code{A_ALTCHARSET} attribute,
+which is taken to need one column.  Control characters take no columns.  It throws an error for
+any other argument.
 @end deffn
 
 @node Index,  , Curses Reference, Top
