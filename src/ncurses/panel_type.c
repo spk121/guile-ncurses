@@ -106,8 +106,7 @@ free_panel (SCM x)
 
       if (panel)
         {
-          set_panel_userptr (panel, NULL);
-          int retval = del_panel (panel);
+          int retval = gucu_panel_delete (panel);
           if (retval != OK)
             {
               scm_error_scm (scm_from_locale_symbol ("ncurses"),
@@ -159,6 +158,7 @@ gucu_make_panel_x (SCM win)
       assert (!SCM_IMP (win));
       set_panel_userptr (panel, SCM2PTR (win));
       scm_foreign_object_set_x (win, 1, panel);
+      gucu_panel_created (win, panel);
     }
   return SCM_UNSPECIFIED;
 }
@@ -171,4 +171,5 @@ gucu_panel_init_type ()
   scm_c_define_gsubr ("make-panel!", 1, 0, 0, gucu_make_panel_x);
   scm_c_define_gsubr ("del-panel!", 1, 0, 0, gucu_del_panel_x);
   scm_c_define_gsubr ("panel=?", 2, 0, 0, equalp_panel);
+  scm_c_define_gsubr ("%panel-count", 0, 0, 0, gucu_panel_count);
 }
