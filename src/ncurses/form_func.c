@@ -784,9 +784,12 @@ gucu_set_form_sub_x (SCM form, SCM win)
   SCM_ASSERT (_scm_is_form (form), form, SCM_ARG1, "set-form-sub!");
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG2, "set-form-sub!");
 
+  FORM *c_form = _scm_to_form (form);
   WINDOW *c_win = _scm_to_window (win);
+  /* The window this form was a user of, if any.  */
+  WINDOW *c_old = scm_foreign_object_ref (form, 4);
 
-  int ret = set_form_sub (_scm_to_form (form), c_win);
+  int ret = set_form_sub (c_form, c_win);
 
   if (ret == E_BAD_ARGUMENT)
     scm_out_of_range ("set-form-sub!", win);
@@ -796,6 +799,12 @@ gucu_set_form_sub_x (SCM form, SCM win)
     form_not_connected_error ("set-form-sub!");
   else if (ret == E_SYSTEM_ERROR)
     scm_syserror ("set-form-sub!");
+
+  /* The form is now a user of the new window instead of the old one,
+     so neither can be freed while the form holds it.  */
+  window_retain (c_win);
+  scm_foreign_object_set_x (form, 4, c_win);
+  window_release (c_old);
 
   /* If this is stdscr, we shouldn't store it as SUB, because it could
      be returned by form_sub and then possibly freed */
@@ -812,9 +821,12 @@ gucu_set_form_win_x (SCM form, SCM win)
   SCM_ASSERT (_scm_is_form (form), form, SCM_ARG1, "set-form-win!");
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG2, "set-form-win!");
 
+  FORM *c_form = _scm_to_form (form);
   WINDOW *c_win = _scm_to_window (win);
+  /* The window this form was a user of, if any.  */
+  WINDOW *c_old = scm_foreign_object_ref (form, 3);
 
-  int ret = set_form_win (_scm_to_form (form), c_win);
+  int ret = set_form_win (c_form, c_win);
 
   if (ret == E_BAD_ARGUMENT)
     scm_out_of_range ("set-form-win!", win);
@@ -824,6 +836,12 @@ gucu_set_form_win_x (SCM form, SCM win)
     form_not_connected_error ("set-form-win!");
   else if (ret == E_SYSTEM_ERROR)
     scm_syserror ("set-form-win!");
+
+  /* The form is now a user of the new window instead of the old one,
+     so neither can be freed while the form holds it.  */
+  window_retain (c_win);
+  scm_foreign_object_set_x (form, 3, c_win);
+  window_release (c_old);
 
   /* If this is stdscr, we shouldn't store it as WIN, because it could
      be returned by form_win and then possibly freed */

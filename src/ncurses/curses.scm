@@ -1553,7 +1553,7 @@ moving to the position X, Y"
   "Frees a window.  Note that the garbage collector will normally free a
 window when it is no longer being used, so calling this explicitly is
 usually not necessary.  It is an error to free a window that still has
-subwindows."
+subwindows or that is the window or subwindow of a form or menu."
   (assert-window win)
   (or (%delwin win)
       (scm-error 'misc-error "delwin" "Window is still in use: ~S"

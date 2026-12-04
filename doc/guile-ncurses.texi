@@ -6174,12 +6174,14 @@ used to draw and move the window.
 Calling @code{delwin} deletes the named window, freeing all memory
 associated with it (it does not actually erase the window's screen
 image).  Subwindows must be deleted before the main window can be
-deleted.  If @var{win} still has subwindows, @code{delwin} throws a
-@code{misc-error} and does not delete @var{win}.
+deleted.  If @var{win} still has subwindows, or is the window or
+subwindow of a form or menu, @code{delwin} throws a @code{misc-error}
+and does not delete @var{win}.
 
 This function is called implicitly if a window is garbage collected.
-When a window that still has subwindows is garbage collected, its
-memory is freed once its last subwindow has been freed.
+When a window that is still used by a subwindow, form or menu is
+garbage collected, its memory is freed once the last of those has been
+freed.
 
 The windows returned by @code{initscr}, @code{stdscr} and
 @code{curscr} belong to the curses library and are never freed.

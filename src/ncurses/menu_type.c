@@ -363,6 +363,12 @@ gc_free_menu (SCM x)
       if (len < 0 || pitems == NULL)
         len = 0;
 
+      // The menu is a user of its window and subwindow, which must
+      // stay valid until free_menu, which may unpost the menu, is
+      // done with them.
+      WINDOW *win = scm_foreign_object_ref (x, 3);
+      WINDOW *sub = scm_foreign_object_ref (x, 4);
+
       // Next, we try to free the menu.  Note that if the menu freeing
       // is successful, ncurses will modify this menu's items to no
       // longer be connected to the menu, but, it won't free them.
@@ -410,6 +416,11 @@ gc_free_menu (SCM x)
 
       // Free the item array allocated in gucu_new_menu.
       free (pitems);
+
+      scm_foreign_object_set_x (x, 3, NULL);
+      scm_foreign_object_set_x (x, 4, NULL);
+      window_release (win);
+      window_release (sub);
 
       scm_foreign_object_set_x (x, 0, NULL);
     }
@@ -467,10 +478,12 @@ gucu_new_menu (SCM items)
   // Step 2: initialize it with C code
 
   // Step 3: create the foreign object
-  fobj =
-    scm_make_foreign_object_3 (menu_fo_type, NULL,
-                               SCM_UNPACK_POINTER (SCM_BOOL_F),
-                               SCM_UNPACK_POINTER (SCM_BOOL_F));
+  {
+    void *vals[5] = { NULL, SCM_UNPACK_POINTER (SCM_BOOL_F),
+      SCM_UNPACK_POINTER (SCM_BOOL_F), NULL, NULL
+    };
+    fobj = scm_make_foreign_object_n (menu_fo_type, 5, vals);
+  }
 
   // Step 4: finish the initialization
   for (i = 0; i < len; i++)
@@ -532,9 +545,22 @@ gucu_menu_init_type ()
   scm_c_define_gsubr ("new-item", 2, 0, 0, gucu_new_item);
   scm_c_define_gsubr ("%item-refcount", 1, 0, 0, gucu_item_refcount);
 
+  /* The menu foreign object has 5 slots.
+     1. The ncurses MENU * structure, or NULL if the menu has been
+     freed.
+     2. The <window> set by set-menu-win!, or #f.
+     3. The <window> set by set-menu-sub!, or #f.
+     4. The WINDOW * that the menu is a user of as its window, or NULL.
+     5. The WINDOW * that the menu is a user of as its subwindow, or
+     NULL.
+     Slots 4 and 5 are kept apart from slots 2 and 3 because, when the
+     menu is garbage collected, the <window> objects may already have
+     been finalized.  */
   menu_fo_type = makeFO (u8sym ("menu"),
-                         scm_list_3 (u8sym ("menu"), u8sym ("window"),
-                                     u8sym ("subwindow")), gc_free_menu);
+                         scm_list_5 (u8sym ("menu"), u8sym ("window"),
+                                     u8sym ("subwindow"),
+                                     u8sym ("window-ptr"),
+                                     u8sym ("subwindow-ptr")), gc_free_menu);
   scm_c_define_gsubr ("menu?", 1, 0, 0, gucu_is_menu_p);
   scm_c_define_gsubr ("menu=?", 2, 0, 0, gucu_menu_equal_p);
   scm_c_define_gsubr ("new-menu", 1, 0, 0, gucu_new_menu);

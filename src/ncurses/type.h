@@ -147,6 +147,8 @@ GUCU_API SCM gucu_is_screen_p (SCM x);
 extern SCM window_fo_type;
 
 GUCU_LOCAL int free_window (SCM x);
+GUCU_LOCAL void window_retain (WINDOW *win);
+GUCU_LOCAL void window_release (WINDOW *win);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);

@@ -942,7 +942,8 @@ gucu_screen_equalp (SCM x, SCM y)
 /* Windows created by this library are recorded in a list of window
    owners, which is kept outside of the garbage-collected heap.  An
    ncurses window may be used by other ncurses structures that hold
-   its WINDOW *: a subwindow uses its parent window.  The users of a
+   its WINDOW *: a subwindow uses its parent window, and a form or
+   menu uses its window and subwindow.  The users of a
    window are counted here, and the WINDOW * is only freed once its
    Scheme foreign object is gone and it has no remaining users.
 
@@ -961,7 +962,7 @@ typedef struct window_owner
   WINDOW *win;
   /* For a subwindow, the parent window, which this window uses.  */
   WINDOW *parent;
-  /* The number of windows that use this window.  */
+  /* The number of subwindows, forms and menus that use this window.  */
   int users;
   /* True once the Scheme object for this window is gone.  */
   int handle_gone;
@@ -1033,8 +1034,6 @@ window_register (WINDOW *win, WINDOW *parent)
     owner->parent = NULL;
 }
 
-static void window_release (WINDOW *win);
-
 /* Free the WINDOW * of OWNER and release its parent.  */
 static void
 window_destroy (window_owner *owner)
@@ -1053,9 +1052,24 @@ window_destroy (window_owner *owner)
     window_release (parent);
 }
 
+/* Add one user of WIN.  A form or menu that holds WIN as its window
+   or subwindow is a user of WIN.  Windows not created by this library
+   are never freed, so their users are not counted.  */
+void
+window_retain (WINDOW *win)
+{
+  window_owner *owner;
+
+  if (win == NULL)
+    return;
+  owner = window_owner_find (win);
+  if (owner != NULL)
+    owner->users++;
+}
+
 /* Remove one user of WIN, and free WIN if that was its last user
    and its Scheme object is gone.  */
-static void
+void
 window_release (WINDOW *win)
 {
   window_owner *owner = window_owner_find (win);
@@ -1202,8 +1216,8 @@ gc_free_window (SCM x)
         {
           scm_foreign_object_set_x (x, 0, NULL);
           owner->handle_gone = 1;
-          // If the window is still used by a subwindow, it is freed
-          // when its last user releases it.
+          // If the window is still used by a subwindow, form or
+          // menu, it is freed when its last user releases it.
           if (owner->users == 0)
             window_destroy (owner);
         }
@@ -1211,7 +1225,7 @@ gc_free_window (SCM x)
 }
 
 /* Free a window on request.  Return 0, and do nothing, if the window
-   is still used by a subwindow, and 1 otherwise.  */
+   is still used by a subwindow, form or menu, and 1 otherwise.  */
 int
 free_window (SCM x)
 {

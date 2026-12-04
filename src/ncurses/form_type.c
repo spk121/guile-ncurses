@@ -374,6 +374,12 @@ gc_free_form (SCM x)
       if (len < 0 || pfields == NULL)
         len = 0;
 
+      /* The form is a user of its window and subwindow, which must
+         stay valid until free_form, which may unpost the form, is
+         done with them.  */
+      WINDOW *win = scm_foreign_object_ref (x, 3);
+      WINDOW *sub = scm_foreign_object_ref (x, 4);
+
       int free_attempts = 0;
     freeform:
       retval = free_form (form);
@@ -410,6 +416,11 @@ gc_free_form (SCM x)
         }
       free (pfields);
 
+      scm_foreign_object_set_x (x, 3, NULL);
+      scm_foreign_object_set_x (x, 4, NULL);
+      window_release (win);
+      window_release (sub);
+
       /* Release the hold on any windows.  */
       scm_foreign_object_set_x (x, 1, SCM_UNPACK_POINTER (SCM_BOOL_F));
       scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
@@ -445,10 +456,12 @@ gucu_new_form (SCM fields)
 
   // Step 2: initialize it with C code
   // Step 3: Create the foreign object
-  fobj =
-    scm_make_foreign_object_3 (form_fo_type, NULL,
-                               SCM_UNPACK_POINTER (SCM_BOOL_F),
-                               SCM_UNPACK_POINTER (SCM_BOOL_F));
+  {
+    void *vals[5] = { NULL, SCM_UNPACK_POINTER (SCM_BOOL_F),
+      SCM_UNPACK_POINTER (SCM_BOOL_F), NULL, NULL
+    };
+    fobj = scm_make_foreign_object_n (form_fo_type, 5, vals);
+  }
 
   // Step 4: Finish the initialization
   for (i = 0; i < len; i++)
@@ -662,10 +675,23 @@ gucu_form_init_type ()
   scm_c_define_gsubr ("field?", 1, 0, 0, gucu_is_field_p);
   scm_c_define_gsubr ("%field-refcount", 1, 0, 0, gucu_field_refcount);
 
+  /* The form foreign object has 5 slots.
+     1. The ncurses FORM * structure, or NULL if the form has been
+     freed.
+     2. The <window> set by set-form-win!, or #f.
+     3. The <window> set by set-form-sub!, or #f.
+     4. The WINDOW * that the form is a user of as its window, or NULL.
+     5. The WINDOW * that the form is a user of as its subwindow, or
+     NULL.
+     Slots 4 and 5 are kept apart from slots 2 and 3 because, when the
+     form is garbage collected, the <window> objects may already have
+     been finalized.  */
   form_fo_type = makeFO (u8sym ("form"),
-                         scm_list_3 (u8sym ("form"),
+                         scm_list_5 (u8sym ("form"),
                                      u8sym ("window"),
-                                     u8sym ("subwindow")), gc_free_form);
+                                     u8sym ("subwindow"),
+                                     u8sym ("window-ptr"),
+                                     u8sym ("subwindow-ptr")), gc_free_form);
   scm_c_define_gsubr ("form?", 1, 0, 0, gucu_is_form_p);
 
   scm_c_define_gsubr ("new-field", 6, 0, 0, gucu_new_field);
