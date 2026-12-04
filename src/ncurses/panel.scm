@@ -34,8 +34,6 @@
             show-panel
             update-panels
             hide-panel
-            panel-window
-            replace-panel!
             move-panel
             panel-hidden?
 

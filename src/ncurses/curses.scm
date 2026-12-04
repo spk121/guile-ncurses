@@ -360,7 +360,6 @@
             noraw!
             notimeout!
             noutrefresh
-            open-curses-port
             overlay
             overwrite
             pair-content
@@ -2619,7 +2618,6 @@ by the given window."
 ;; compile time options
 (if (defined? 'KEY_EVENT)    (export KEY_EVENT))
 (if (defined? 'key-defined)  (export key-defined))
-(if (defined? 'ptsraw)       (export ptsraw))
 (if (defined? '%newterm)     (export newterm))
 (if (defined? 'BUTTON5_PRESSED) (export BUTTON5_PRESSED))
 (if (defined? 'BUTTON5_RELEASED) (export BUTTON5_RELEASED))
