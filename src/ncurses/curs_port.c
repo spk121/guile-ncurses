@@ -214,6 +214,9 @@ gucu_newterm (SCM type, SCM outp, SCM inp)
   if (ret == NULL)
     return scm_from_int (3);
 
+  /* Deferred frees of ncurses structures are run in this thread.  */
+  gucu_set_curses_thread ();
+
   SCM s_ret = _scm_from_screen_and_ports (ret, c_inp, c_outp);
 
   return s_ret;

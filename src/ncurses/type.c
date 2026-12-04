@@ -834,6 +834,101 @@ gucu_is_mevent_p (SCM x)
 }
 
 
+/* Deferred freeing of ncurses structures.
+
+   Guile runs the GC free functions of foreign objects, which are
+   finalizers, in a separate finalization thread.  ncurses is not
+   thread-safe, so calling it from a finalizer can corrupt its state
+   while the program is calling ncurses at the same time.  Instead, the
+   GC free functions only record what is to be freed, without calling
+   ncurses, and the actual freeing is done by an async that runs at a
+   safe point in the thread that uses curses, which is the thread that
+   called initscr or newterm.
+
+   The deferred functions run outside of any procedure call made by
+   the program, so they must not throw.  */
+
+typedef struct pending_free
+{
+  gucu_free_func func;
+  void *a;
+  void *b;
+  void *c;
+  struct pending_free *next;
+} pending_free;
+
+static scm_i_pthread_mutex_t pending_lock = SCM_I_PTHREAD_MUTEX_INITIALIZER;
+static pending_free *pending_head = NULL;
+static pending_free **pending_tail = &pending_head;
+static int pending_scheduled = 0;
+static SCM pending_proc = SCM_BOOL_F;
+static SCM curses_thread = SCM_BOOL_F;
+
+/* Run the pending frees.  This is called as an async in the curses
+   thread.  */
+static SCM
+gucu_run_pending_frees (void)
+{
+  pending_free *p, *next;
+
+  scm_i_pthread_mutex_lock (&pending_lock);
+  p = pending_head;
+  pending_head = NULL;
+  pending_tail = &pending_head;
+  pending_scheduled = 0;
+  scm_i_pthread_mutex_unlock (&pending_lock);
+
+  while (p != NULL)
+    {
+      next = p->next;
+      p->func (p->a, p->b, p->c);
+      free (p);
+      p = next;
+    }
+
+  return SCM_UNSPECIFIED;
+}
+
+/* Arrange for FUNC to be called with A, B and C in the curses thread.
+   This may be called from a finalizer in any thread.  */
+void
+gucu_defer_free (gucu_free_func func, void *a, void *b, void *c)
+{
+  pending_free *p = malloc (sizeof (pending_free));
+  int schedule;
+
+  /* Leaking is better than throwing in a finalizer.  */
+  if (p == NULL)
+    return;
+
+  p->func = func;
+  p->a = a;
+  p->b = b;
+  p->c = c;
+  p->next = NULL;
+
+  scm_i_pthread_mutex_lock (&pending_lock);
+  *pending_tail = p;
+  pending_tail = &p->next;
+  schedule = !pending_scheduled;
+  pending_scheduled = 1;
+  scm_i_pthread_mutex_unlock (&pending_lock);
+
+  if (schedule)
+    scm_system_async_mark_for_thread (pending_proc, curses_thread);
+}
+
+/* Make the current thread the thread that uses curses, in which the
+   deferred frees are run.  */
+void
+gucu_set_curses_thread (void)
+{
+  SCM old = curses_thread;
+
+  curses_thread = scm_gc_protect_object (scm_current_thread ());
+  scm_gc_unprotect_object (old);
+}
+
 // screen -- in C, a SCREEN * and the associated input and output FILE
 // * used to open it.  In Scheme, a pointer to a structure containing
 // the same.
@@ -889,39 +984,53 @@ _scm_from_screen_and_ports (SCREEN *x, FILE *ifp, FILE *ofp)
   return s_screen;
 }
 
-/*  This procedure frees a screen without checking its type. In GC
- *  free procedures, the foreign object may have already forgotten its
+/*  The GC free procedure doesn't check the type, because in GC free
+ *  procedures, the foreign object may have already forgotten its
  *  type. */
+static void
+screen_free_now (void *screen, void *ifp, void *ofp)
+{
+  if (screen != NULL)
+    delscreen ((SCREEN *) screen);
+  if (ifp != NULL)
+    fclose ((FILE *) ifp);
+  if (ofp != NULL)
+    fclose ((FILE *) ofp);
+}
+
+/* Detach the screen and its files from the foreign object X, and
+   return them.  */
+static void
+screen_detach (SCM x, SCREEN **screen, FILE **ifp, FILE **ofp)
+{
+  *screen = scm_foreign_object_ref (x, 0);
+  *ifp = scm_foreign_object_ref (x, 1);
+  *ofp = scm_foreign_object_ref (x, 2);
+  scm_foreign_object_set_x (x, 0, NULL);
+  scm_foreign_object_set_x (x, 1, NULL);
+  scm_foreign_object_set_x (x, 2, NULL);
+}
+
 static void
 gc_free_screen (SCM x)
 {
-  SCREEN *screen = scm_foreign_object_ref (x, 0);
-  FILE *ifp = scm_foreign_object_ref (x, 1);
-  FILE *ofp = scm_foreign_object_ref (x, 2);
+  SCREEN *screen;
+  FILE *ifp, *ofp;
 
-  if (screen != NULL)
-    {
-      delscreen (screen);
-      /* delscreen returns void */
-      scm_foreign_object_set_x (x, 0, NULL);
-    }
-  if (ifp)
-    {
-      fclose (ifp);
-      scm_foreign_object_set_x (x, 1, NULL);
-    }
-  if (ofp)
-    {
-      fclose (ofp);
-      scm_foreign_object_set_x (x, 2, NULL);
-    }
+  screen_detach (x, &screen, &ifp, &ofp);
+  if (screen != NULL || ifp != NULL || ofp != NULL)
+    gucu_defer_free (screen_free_now, screen, ifp, ofp);
 }
 
 void
 _scm_free_screen (SCM x)
 {
+  SCREEN *screen;
+  FILE *ifp, *ofp;
+
   assert (_scm_is_screen (x));
-  gc_free_screen (x);
+  screen_detach (x, &screen, &ifp, &ofp);
+  screen_free_now (screen, ifp, ofp);
 }
 
 SCM
@@ -1181,6 +1290,35 @@ gucu_window_equalp (SCM x1, SCM x2)
     return SCM_BOOL_T;
 }
 
+/* Free the panel of a window, then free the window, unless it is
+   still used by a subwindow, form or menu, in which case it is freed
+   when its last user releases it.  Windows not created by this
+   library, such as stdscr and curscr, belong to ncurses and are never
+   freed.  */
+static void
+window_free_now (void *vwin, void *vpanel, void *unused)
+{
+  WINDOW *win = vwin;
+  PANEL *panel = vpanel;
+  window_owner *owner;
+
+  (void) unused;
+
+  if (panel != NULL)
+    {
+      set_panel_userptr (panel, NULL);
+      del_panel (panel);
+    }
+
+  owner = window_owner_find (win);
+  if (owner != NULL)
+    {
+      owner->handle_gone = 1;
+      if (owner->users == 0)
+        window_destroy (owner);
+    }
+}
+
 static void
 gc_free_window (SCM x)
 {
@@ -1188,39 +1326,20 @@ gc_free_window (SCM x)
   /* Windows should already be null if delwin has been called on them */
   if (win != NULL)
     {
-      // Detach the parent window, if any.
-      scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
-      // The window name
-      scm_foreign_object_set_x (x, 3, SCM_UNPACK_POINTER (SCM_BOOL_F));
       PANEL *panel = scm_foreign_object_ref (x, 1);
-      if (panel != NULL)
-        {
-          int retval;
-          set_panel_userptr (panel, NULL);
-          retval = del_panel (panel);
-          if (retval != OK)
-            {
-              scm_error_scm (scm_from_locale_symbol ("ncurses"),
-                             scm_from_locale_string
-                             ("garbage collection of panel"),
-                             scm_from_locale_string ("bad argument"),
-                             SCM_BOOL_F, SCM_BOOL_F);
-            }
-          scm_foreign_object_set_x (x, 1, NULL);
-        }
 
-      // Windows not created by this library, such as stdscr and
-      // curscr, belong to ncurses and are never freed.
-      window_owner *owner = window_owner_find (win);
-      if (owner != NULL)
-        {
-          scm_foreign_object_set_x (x, 0, NULL);
-          owner->handle_gone = 1;
-          // If the window is still used by a subwindow, form or
-          // menu, it is freed when its last user releases it.
-          if (owner->users == 0)
-            window_destroy (owner);
-        }
+      /* %panels-list finds the <window> of a panel through its user
+         pointer, and this <window> is going away.  Setting the user
+         pointer touches no ncurses state outside of the panel.  */
+      if (panel != NULL)
+        set_panel_userptr (panel, NULL);
+
+      scm_foreign_object_set_x (x, 0, NULL);
+      scm_foreign_object_set_x (x, 1, NULL);
+      scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
+      scm_foreign_object_set_x (x, 3, SCM_UNPACK_POINTER (SCM_BOOL_F));
+
+      gucu_defer_free (window_free_now, win, panel, NULL);
     }
 }
 
@@ -1232,14 +1351,24 @@ free_window (SCM x)
   assert (SCM_IS_A_P (x, window_fo_type));
 
   WINDOW *win = scm_foreign_object_ref (x, 0);
-  if (win != NULL)
-    {
-      window_owner *owner = window_owner_find (win);
-      if (owner != NULL && owner->users > 0)
-        return 0;
-    }
+  if (win == NULL)
+    return 1;
 
-  gc_free_window (x);
+  window_owner *owner = window_owner_find (win);
+  if (owner != NULL && owner->users > 0)
+    return 0;
+
+  PANEL *panel = scm_foreign_object_ref (x, 1);
+  scm_foreign_object_set_x (x, 1, NULL);
+  scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
+  scm_foreign_object_set_x (x, 3, SCM_UNPACK_POINTER (SCM_BOOL_F));
+
+  /* A window not created by this library, such as stdscr, is never
+     freed, so its foreign object stays usable.  */
+  if (owner != NULL)
+    scm_foreign_object_set_x (x, 0, NULL);
+
+  window_free_now (win, panel, NULL);
   return 1;
 }
 
@@ -1258,6 +1387,10 @@ gucu_init_type ()
 
   if (first)
     {
+      pending_proc = scm_permanent_object
+        (scm_c_make_gsubr ("%run-pending-frees", 0, 0, 0,
+                           gucu_run_pending_frees));
+      curses_thread = scm_gc_protect_object (scm_current_thread ());
 
       scm_c_define_gsubr ("mevent?", 1, 0, 0, gucu_is_mevent_p);
 

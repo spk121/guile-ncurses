@@ -104,17 +104,22 @@ item_free_underlying (ITEM *item)
   free_item (item);
 }
 
+/* Decrease the refcount of ITEM, and free it if it is no longer
+   referenced.  This never throws, so that it can be used in deferred
+   frees.  */
 static void
-item_release_and_maybe_free (ITEM *item)
+item_release_quietly (ITEM *item)
 {
-  if (!item_decrease_refcount (item))
-    {
-      scm_misc_error ("garbage collection of item",
-                      "refcount underflow", SCM_EOL);
-    }
-
-  if (item_get_refcount (item) == 0)
+  if (item_decrease_refcount (item) && item_get_refcount (item) == 0)
     item_free_underlying (item);
+}
+
+static void
+item_free_deferred (void *item, void *unused1, void *unused2)
+{
+  (void) unused1;
+  (void) unused2;
+  item_release_quietly ((ITEM *) item);
 }
 
 /* item -- in C, an ITEM *.  In Scheme, a foreign object that contains the
@@ -271,14 +276,17 @@ _scm_from_item (ITEM *x)
   return (s_item);
 }
 
+/* The GC free function for items.  It runs as a finalizer, so it only
+   detaches the item, and the item is released later in the curses
+   thread.  */
 void
 gc_free_item (SCM item)
 {
   ITEM *m = _scm_to_item (item);
   if (m != NULL)
     {
-      item_release_and_maybe_free (m);
       scm_foreign_object_set_x (item, 0, NULL);
+      gucu_defer_free (item_free_deferred, m, NULL, NULL);
     }
 }
 
@@ -343,86 +351,65 @@ gucu_menu_equal_p (SCM menu1, SCM menu2)
 // that
 // SCM _scm_from_menu (MENU *x)
 
-/* The name is gc_free_menu because the curses primitive that frees
-   memory is called free_menu. */
-void
-gc_free_menu (SCM x)
+/* Free MENU, which is a user of the windows WIN and SUB, and release
+   its items and windows.  If the menu can't be freed, it is leaked.
+   This never throws, so that it can be used in deferred frees.  */
+static void
+menu_free_deferred (void *vmenu, void *win, void *sub)
 {
+  MENU *menu = vmenu;
   int retval;
   int i;
 
+  // The item array is the one allocated in gucu_new_menu.
+  // free_menu disconnects the items from the menu but frees
+  // neither the items nor the array, so hold on to it here.
+  int len = item_count (menu);
+  ITEM **pitems = menu_items (menu);
+
+  if (len < 0 || pitems == NULL)
+    len = 0;
+
+  // A menu that is freed without having been unposted is unposted
+  // here.  The windows are still valid, because the menu is one of
+  // their users.
+  retval = free_menu (menu);
+  if (retval == E_POSTED)
+    {
+      unpost_menu (menu);
+      retval = free_menu (menu);
+    }
+  if (retval != E_OK)
+    return;
+
+  // Decrease the refcount on these items, and maybe free them.
+  for (i = 0; i < len; i++)
+    item_release_quietly (pitems[i]);
+
+  // Free the item array allocated in gucu_new_menu.
+  free (pitems);
+
+  window_release ((WINDOW *) win);
+  window_release ((WINDOW *) sub);
+}
+
+/* The GC free function for menus.  The name is gc_free_menu because
+   the curses primitive that frees memory is called free_menu.  It runs
+   as a finalizer, so it only detaches the menu, and the menu is freed
+   later in the curses thread.  */
+void
+gc_free_menu (SCM x)
+{
   MENU *menu = (MENU *) scm_foreign_object_ref (x, 0);
   if (menu != NULL)
     {
-      // The item array is the one allocated in gucu_new_menu.
-      // free_menu disconnects the items from the menu but frees
-      // neither the items nor the array, so hold on to it here.
-      int len = item_count (menu);
-      ITEM **pitems = menu_items (menu);
-
-      if (len < 0 || pitems == NULL)
-        len = 0;
-
-      // The menu is a user of its window and subwindow, which must
-      // stay valid until free_menu, which may unpost the menu, is
-      // done with them.
       WINDOW *win = scm_foreign_object_ref (x, 3);
       WINDOW *sub = scm_foreign_object_ref (x, 4);
 
-      // Next, we try to free the menu.  Note that if the menu freeing
-      // is successful, ncurses will modify this menu's items to no
-      // longer be connected to the menu, but, it won't free them.
-
-      int free_attempts = 0;
-    freemenu:
-      retval = free_menu (menu);
-
-      if (retval == E_BAD_ARGUMENT)
-        {
-          scm_misc_error ("garbage collection of menu", "bad argument",
-                          SCM_EOL);
-        }
-      else if (retval == E_SYSTEM_ERROR)
-        {
-          scm_misc_error ("garbage collection of menu", "system error",
-                          SCM_EOL);
-        }
-      else if (retval == E_POSTED)
-        {
-          // If we get the E_POSTED error, this menu is being garbage
-          // collected without someone having properly called
-          // unpost_menu() first.  We'll try to recover from that
-          // mistake here.
-          if (free_attempts == 0)
-            {
-              unpost_menu (menu);
-              free_attempts++;
-              goto freemenu;
-            }
-          else
-            {
-              scm_misc_error ("garbage collection of menu", "posted",
-                              SCM_EOL);
-            }
-        }
-
-      // If we get this far, the menu is now detached from the menu items.
-
-      // Decrease the refcount on these items, and maybe free them.
-      for (i = 0; i < len; i++)
-        {
-          item_release_and_maybe_free (pitems[i]);
-        }
-
-      // Free the item array allocated in gucu_new_menu.
-      free (pitems);
-
+      scm_foreign_object_set_x (x, 0, NULL);
       scm_foreign_object_set_x (x, 3, NULL);
       scm_foreign_object_set_x (x, 4, NULL);
-      window_release (win);
-      window_release (sub);
-
-      scm_foreign_object_set_x (x, 0, NULL);
+      gucu_defer_free (menu_free_deferred, menu, win, sub);
     }
 
   /* Release the references holding the window and subwindow. */

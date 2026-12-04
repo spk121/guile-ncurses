@@ -265,6 +265,7 @@ NARROWTESTS = \
  form_free_wrong_type.scm \
  form_free_then_use.scm \
  form_delwin_in_use.scm \
+ form_gc_posted_with_win.scm \
  form_field_opts_default.scm \
  form_field_opts_set.scm \
  form_field_opts_on.scm \
@@ -282,6 +283,7 @@ NARROWTESTS = \
  menu_gc_menu_with_win.scm \
  menu_gc_menu_with_win_2.scm \
  menu_delwin_in_use.scm \
+ menu_gc_posted_with_win.scm \
  menu_new_zero_items.scm \
  menu_new_one_item.scm \
  menu_new_item_in_two_menus.scm \

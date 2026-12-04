@@ -754,6 +754,9 @@ gucu_initscr ()
   if (ret == NULL)
     return SCM_BOOL_F;
 
+  /* Deferred frees of ncurses structures are run in this thread.  */
+  gucu_set_curses_thread ();
+
   return _scm_from_window_full (SCM_BOOL_F,
                                 scm_from_locale_string ("initscr"), ret);
 }

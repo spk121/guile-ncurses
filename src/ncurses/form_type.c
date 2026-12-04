@@ -108,6 +108,23 @@ field_release_and_maybe_free (FIELD *field)
     field_free_underlying (field);
 }
 
+/* Like field_release_and_maybe_free, but never throws, for use in
+   deferred frees.  */
+static void
+field_release_quietly (FIELD *field)
+{
+  if (field_decrease_refcount (field) && field_get_refcount (field) == 0)
+    field_free_underlying (field);
+}
+
+static void
+field_free_deferred (void *field, void *unused1, void *unused2)
+{
+  (void) unused1;
+  (void) unused2;
+  field_release_quietly ((FIELD *) field);
+}
+
 // field -- in C, a FIELD.  In Scheme, a foreign object that contains
 // the pointer
 
@@ -251,11 +268,26 @@ gucu_new_field (SCM height, SCM width, SCM top, SCM left, SCM offscreen,
 }
 
 
-/* The name is free_field.  The curses primitive that frees memory is
-   called del_field. Note that del_field doesn't free the underlying
-   window. */
+/* The GC free function for fields.  It runs as a finalizer, so it
+   only detaches the field, and the field is released later in the
+   curses thread.  */
 void
 gc_free_field (SCM field)
+{
+  FIELD *f = _scm_to_field (field);
+
+  if (f != NULL)
+    {
+      /* Detach the field's data from the field.  */
+      scm_foreign_object_set_x (field, 0, NULL);
+      gucu_defer_free (field_free_deferred, f, NULL, NULL);
+    }
+}
+
+/* Release a field on request.  The FIELD * is freed once no form
+   uses it.  */
+void
+_scm_free_field (SCM field)
 {
   FIELD *f = _scm_to_field (field);
 
@@ -355,75 +387,105 @@ _scm_to_form (SCM x)
   return (FORM *) scm_foreign_object_ref (x, 0);
 }
 
+/* Free FORM, which is a user of the windows WIN and SUB, and release
+   its fields and windows.  Return the ncurses error code.  If the form
+   can't be freed, nothing is changed.  This never throws, so that it
+   can be used in deferred frees.  */
+static int
+form_free_now (FORM *form, WINDOW *win, WINDOW *sub)
+{
+  /* The field array is the one allocated in gucu_new_form or
+     gucu_set_form_fields_x.  free_form disconnects the fields from the
+     form but frees neither the fields nor the array, so hold on to it
+     here.  */
+  int len = field_count (form);
+  FIELD **pfields = form_fields (form);
+  int retval;
+
+  if (len < 0 || pfields == NULL)
+    len = 0;
+
+  /* A form that is freed without having been unposted is unposted
+     here.  The windows are still valid, because the form is one of
+     their users.  */
+  retval = free_form (form);
+  if (retval == E_POSTED)
+    {
+      unpost_form (form);
+      retval = free_form (form);
+    }
+  if (retval != E_OK)
+    return retval;
+
+  /* Decrease the refcount and maybe free the fields.  */
+  for (int i = 0; i < len; i++)
+    field_release_quietly (pfields[i]);
+  free (pfields);
+
+  window_release (win);
+  window_release (sub);
+  return E_OK;
+}
+
+static void
+form_free_deferred (void *form, void *win, void *sub)
+{
+  /* If the form can't be freed, it is leaked.  */
+  form_free_now ((FORM *) form, (WINDOW *) win, (WINDOW *) sub);
+}
+
+/* Detach the form and its windows from the foreign object X.  */
+static void
+form_detach (SCM x)
+{
+  scm_foreign_object_set_x (x, 0, NULL);
+  scm_foreign_object_set_x (x, 1, SCM_UNPACK_POINTER (SCM_BOOL_F));
+  scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
+  scm_foreign_object_set_x (x, 3, NULL);
+  scm_foreign_object_set_x (x, 4, NULL);
+}
+
+/* The GC free function for forms.  It runs as a finalizer, so it only
+   detaches the form, and the form is freed later in the curses
+   thread.  */
 void
 gc_free_form (SCM x)
 {
-  int retval;
-
   FORM *form = (FORM *) scm_foreign_object_ref (x, 0);
 
   if (form != NULL)
     {
-      /* The field array is the one allocated in gucu_new_form or
-         gucu_set_form_fields_x.  free_form disconnects the fields
-         from the form but frees neither the fields nor the array, so
-         hold on to it here.  */
-      int len = field_count (form);
-      FIELD **pfields = form_fields (form);
-
-      if (len < 0 || pfields == NULL)
-        len = 0;
-
-      /* The form is a user of its window and subwindow, which must
-         stay valid until free_form, which may unpost the form, is
-         done with them.  */
       WINDOW *win = scm_foreign_object_ref (x, 3);
       WINDOW *sub = scm_foreign_object_ref (x, 4);
 
-      int free_attempts = 0;
-    freeform:
-      retval = free_form (form);
+      form_detach (x);
+      gucu_defer_free (form_free_deferred, form, win, sub);
+    }
+}
+
+/* Free a form on request.  */
+void
+_scm_free_form (SCM x)
+{
+  FORM *form = (FORM *) scm_foreign_object_ref (x, 0);
+
+  if (form != NULL)
+    {
+      int retval = form_free_now (form, scm_foreign_object_ref (x, 3),
+                                  scm_foreign_object_ref (x, 4));
+
       if (retval == E_BAD_ARGUMENT)
-        {
-          scm_error_scm (scm_from_locale_symbol ("ncurses"),
-                         scm_from_locale_string
-                         ("garbage collection of form"),
-                         scm_from_locale_string ("bad argument"), SCM_BOOL_F,
-                         SCM_BOOL_F);
-        }
+        scm_error_scm (scm_from_locale_symbol ("ncurses"),
+                       scm_from_locale_string ("free-form"),
+                       scm_from_locale_string ("bad argument"), SCM_BOOL_F,
+                       SCM_BOOL_F);
       else if (retval == E_POSTED)
-        {
-          if (free_attempts == 0)
-            {
-              unpost_form (form);
-              free_attempts++;
-              goto freeform;
-            }
+        scm_error_scm (scm_from_locale_symbol ("ncurses"),
+                       scm_from_locale_string ("free-form"),
+                       scm_from_locale_string ("posted"), SCM_BOOL_F,
+                       SCM_BOOL_F);
 
-          scm_error_scm (scm_from_locale_symbol ("ncurses"),
-                         scm_from_locale_string
-                         ("garbage collection of form"),
-                         scm_from_locale_string ("posted"), SCM_BOOL_F,
-                         SCM_BOOL_F);
-        }
-
-      scm_foreign_object_set_x (x, 0, NULL);
-
-      /* Decrease the refcount and maybe free the fields.  */
-      for (int i = 0; i < len; i++)
-        {
-          field_release_and_maybe_free (pfields[i]);
-        }
-      free (pfields);
-
-      scm_foreign_object_set_x (x, 3, NULL);
-      scm_foreign_object_set_x (x, 4, NULL);
-      window_release (win);
-      window_release (sub);
-
-      /* Release the hold on any windows.  */
-      scm_foreign_object_set_x (x, 1, SCM_UNPACK_POINTER (SCM_BOOL_F));
-      scm_foreign_object_set_x (x, 2, SCM_UNPACK_POINTER (SCM_BOOL_F));
+      form_detach (x);
     }
 }
 

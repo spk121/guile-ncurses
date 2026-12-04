@@ -3306,6 +3306,13 @@ garbage collected, the window will become unusable.
 
 If errors occur, @code{initscr} throws and error and exits; otherwise,
 a @code{#<window>} referencing @code{stdscr} is returned.
+
+The curses library is not thread-safe, so curses procedures should be
+called from only one thread.  The thread that calls @code{initscr} or
+@code{newterm} is taken to be that thread.  When screens, windows,
+panels, forms, menus and their fields and items are garbage collected,
+the curses memory associated with them is freed later, in that
+thread, between calls to other procedures.
 @end deffn
 
 @deffn Procedure cols
