@@ -2676,7 +2676,7 @@ should be turned off.  This can be done with
 
 It is usually not advisable to allow a field to grow infinitely.. You
 can set a maximum limit to the growth of the field with
-@code{set-max-field}.
+@code{set-max-field!}.
 
 The field info for a dynamically growable field can be retrieved with
 the procedure @code{dynamic-field-info}.
@@ -2930,7 +2930,7 @@ Different request and their usage is explained below.
 These requests cause page-level moves through the form, triggering
 display of a new form screen.  A form can be made of multiple pages.
 If you have a big form with lots of fields and logical sections, then
-you can divide the form into pages.  The function @code{set-new-page}
+you can divide the form into pages.  The function @code{set-new-page!}
 sets a new page at the field specified.
 
 Also, the following requests, when passed to the form driver, all you
@@ -4872,7 +4872,7 @@ position in the named window.
 @node Getting a string of characters and attributes from a window, Input options, Getting a rendered character from the window, The basic curses library
 @subsection Getting a string of characters and attributes from a window
 
-@deffn Procedure inchnstr win #:key y x n
+@deffn Procedure inchstr win #:key y x n
 
 These routines return a list of rendered characters, starting at the
 current cursor position in the named window and ending at the right
@@ -5115,7 +5115,6 @@ on failure.
 There are a set of procedures to test the input options of a given window.
 
 @deffn Procedure is-keypad? win
-@deffnx Procedure is-meta? win
 @deffnx Procedure is-nodelay? win
 @deffnx Procedure is-immedok? win
 @deffnx Procedure is-notimeout? win
@@ -5980,14 +5979,12 @@ verbose description of the current terminal.
 
 @end deffn
 
-@deffn Procedure termattrs
-@findex term-attrs
+@deffn Procedure term-attrs
 
-The @code{termattrs} function return a @code{logior} of all video
+The @code{term-attrs} procedure returns a @code{logior} of all video
 attributes supported by the terminal using the standard @code{A_XXX}
-constants.  The @code{term-attrs} function is nearly identical, except
-that it tests rarely used attributes that might someday having to do
-with wide characters: @code{A_HORIZONTAL}, @code{A_LEFT},
+constants.  In the wide-character version of the library, it also
+tests the rarely used attributes @code{A_HORIZONTAL}, @code{A_LEFT},
 @code{A_LOW}, @code{A_RIGHT}, @code{A_TOP}, and @code{A_VERTICAL}.
 
 @end deffn
@@ -6003,7 +6000,7 @@ which was set by either @code{initscr} or @code{setupterm}.
 @subsection Refresh routines
 
 @deffn Procedure touchwin win
-@deffnx Procedure touchline win start count
+@deffnx Procedure touchline win start #:optional count
 
 The @code{touchwin} and @code{touchline} routines throw away all
 optimization information about which parts of the window have been
@@ -6011,8 +6008,8 @@ touched, by pretending that the entire window has been drawn on.  This
 is sometimes necessary when using overlapping windows, since a change
 to one window affects the other window, but the records of which lines
 have been changed in the other window do not reflect the change.  The
-routine @code{touchline} only pretends that @var{count} lines have
-been changed, beginning with line @var{start}.
+routine @code{touchline} only pretends that @var{count} lines, by
+default 1, have been changed, beginning with line @var{start}.
 
 @end deffn
 
@@ -6040,13 +6037,13 @@ unchanged since the last call to @code{refresh}.
 @end deffn
 
 
-@deffn Procedure wtouchln win y n changed
+@deffn Procedure untouchline win start #:optional count
 
 @findex refresh
 
-The @code{wtouchln} routine makes @var{n} lines in the window,
-starting at line @var{y}, look as if they have (@var{changed}=1) or have not
-(@var{changed}=0) been changed since the last call to @code{refresh}.
+The @code{untouchline} routine makes @var{count} lines in the window,
+by default 1, starting at line @var{start}, look as if they have not
+been changed since the last call to @code{refresh}.
 
 @end deffn
 
@@ -6790,8 +6787,8 @@ These procedures return the colors and attributes of selected,
 selectable, and unselectable menu items respectively.
 @end deffn
 
-@deffn Procedure set-menu-pad menu
-This procedure sets the character used to fill the space between the
+@deffn Procedure set-menu-pad! menu char
+This procedure sets the character @var{char} used to fill the space between the
 name and the description parts of a menu.
 @end deffn
 
@@ -7431,15 +7428,14 @@ request code.
 @node  Making or breaking connections between forms and fields, Color and attribute control for form fields, Form procedures, The curses form library
 @subsection Making or breaking connections between forms and fields
 
-@deffn Procedure set-form-fields form fields
+@deffn Procedure set-form-fields! form fields
 
 This procedure takes a @var{fields}, which is a scheme list of field
 types, and assigns them to @var{form}.
 
-It returns an integer that will have the value @code{E_OK} on success,
-@code{E_BAD_ARGUMENT}, @code{E_CONNECTED} if the fields are already
-connected to the form, @code{E_POSTED} if the form is already posted,
-or @code{E_SYSTEM_ERROR} if a system error occurred.
+It throws an error if a field is already connected to a form, if the
+form is posted, or if a system error occurred.  The return value is
+unspecified.
 
 @end deffn
 
@@ -7534,7 +7530,7 @@ to a non-zero value whenever the field changes.
 Sets the field status of @var{field} to @var{status}, a boolean.
 @end deffn
 
-@deffn Procedure set-max-field field max
+@deffn Procedure set-max-field! field max
 This procedure sets the maximum size for a dynamic field.  An argument
 of zero turns off any maximum size threshold for that field.
 @end deffn
@@ -7715,7 +7711,7 @@ created using @code{new-field}.
 @node Form pagination functions, Setting and getting form options, Creating forms, The curses form library
 @subsection Form pagination functions
 
-@deffn Procedure set-new-page field new-page-flag
+@deffn Procedure set-new-page! field new-page-flag
 This procedure sets or resets a flag marking the given field as
 beginning a new page on its form.
 @end deffn
@@ -7728,10 +7724,10 @@ page on its form.
 @node Setting and getting form options, Setting the page number and field, Form pagination functions, The curses form library
 @subsection Setting and getting form options
 
-@deffn Procedure set-form-opts form opts
+@deffn Procedure set-form-opts! form opts
 @deffnx Procedure form-opts-on! form opts
 @deffnx Procedure form-opts-off! form opts
-The function @code{set-form-opts} sets all the given form's option bits (form
+The function @code{set-form-opts!} sets all the given form's option bits (form
 option bits may be logically-OR'ed together).
 
 The function @code{form-opts-on!} turns on the given option bits, and leaves
@@ -7774,7 +7770,7 @@ array of the form it is connected to. If the field is not connected
 to a form, it will throw an error.
 @end deffn
 
-@deffn Procedure set-form-page form n
+@deffn Procedure set-form-page! form n
 Sets the page of the form to @var{n}.
 @end deffn
 
@@ -7807,9 +7803,9 @@ form request to its integer value and vice versa.
 @node Form windows,  , Printable form request names, The curses form library
 @subsection Form windows
 
-@deffn Procedure set-form-win form win
+@deffn Procedure set-form-win! form win
 @deffnx Procedure form-win form
-@deffnx Procedure set-form-sub form sub
+@deffnx Procedure set-form-sub! form sub
 @deffnx Procedure form-sub form
 @deffnx Procedure scale-form form
 Every form has an associated pair of curses windows.  The form window
@@ -8229,14 +8225,11 @@ between master and slave if something other than raw mode is expected.
 @deffn Procedure openpt flags
 Returns a unbuffered read/write port for a new master pseudoterminal.
 The @var{flags} is a @code{logior} of zero or more of @code{O_RDWR} and
-@code{O_NOCTTY}.  Usually @code{O_RDWR} is expected.
+@code{O_NOCTTY}.  Usually @code{O_RDWR} is expected.  @code{O_RDWR} is
+Guile's own constant, as used by @code{open}.
 
 It will throw an error is no new pseudoterminal is available.
 @end deffn
-
-@defvr Constant O_RDWR
-Open the pseudoterminal device for both reading and writing.
-@end defvr
 
 @defvr Constant O_NOCTTY
 Do not make this pseudoterminal the controlling terminal for the
