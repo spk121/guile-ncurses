@@ -32,9 +32,13 @@ Guile 2.2 or 3.0 is required.  A version of Guile >= 2.2.4 and a
 version of Ncurses >= 6.0 is preferred.  Earlier releases of Guile or
 Ncurses have not been tested.
 
-For more information on the current state of the build on Cygwin,
-MinGW or Openbsd, see README.cygwin or README.mingw or README.openbsd
-respectively.
+This release was built and tested with Guile 3.0 on
+- Ubuntu 24.04 and 26.04
+- Debian GNU/Hurd (hurd-amd64)
+- FreeBSD 15.1
+- Cygwin on Windows
+The GitHub Actions workflows in the .github directory of the git
+repository run these builds.
 
 This distribution has the following subdirectories:
 - src: the source code for the library
@@ -46,7 +50,8 @@ This distribution has the following subdirectories:
 
 INSTALLATION
 
-basically, to build and install this on GNU/Linux or MinGW do
+basically, to build and install this on GNU/Linux, GNU/Hurd or
+Cygwin do
 
   ./configure
   make

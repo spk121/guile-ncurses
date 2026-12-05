@@ -51,66 +51,167 @@ static int port_close (void *cookie);
 
 static cookie_io_functions_t port_funcs;
 
+/* The cookie of a FILE * opened on a Guile port.  An exception thrown
+   by the port must not escape a callback, since that would jump out
+   of the C library while it uses the stream.  The callbacks catch it
+   instead, and keep it here: the stream is closed, and then it is
+   thrown again with port_cookie_rethrow.  Once the port has failed,
+   the callbacks fail without using it again.  */
+struct port_cookie
+{
+  SCM port;
+  int failed;
+  SCM key;
+  SCM args;
+};
+
+/* One port operation, done by a body function under scm_c_catch.  */
+struct port_op
+{
+  struct port_cookie *cookie;
+  const char *out;
+  size_t siz;
+  int byte;
+  off64_t pos;
+  int whence;
+};
+
+static void
+port_cookie_init (struct port_cookie *cookie, SCM port)
+{
+  cookie->port = port;
+  cookie->failed = 0;
+  cookie->key = SCM_BOOL_F;
+  cookie->args = SCM_EOL;
+}
+
+static void
+port_cookie_rethrow (struct port_cookie *cookie)
+{
+  if (cookie->failed)
+    scm_throw (cookie->key, cookie->args);
+}
+
+static SCM
+port_op_handler (void *data, SCM key, SCM args)
+{
+  struct port_cookie *cookie = data;
+
+  cookie->failed = 1;
+  cookie->key = key;
+  cookie->args = args;
+  return SCM_BOOL_F;
+}
+
+/* Do BODY with OP, catching any exception.  Return 0 on success, or -1
+   if the port failed, now or before.  */
+static int
+port_op_run (scm_t_catch_body body, struct port_op *op)
+{
+  struct port_cookie *cookie = op->cookie;
+
+  if (cookie->failed)
+    return PORT_ERR;
+  scm_c_catch (SCM_BOOL_T, body, op, port_op_handler, cookie, NULL, NULL);
+  return cookie->failed ? PORT_ERR : PORT_OK;
+}
+
+static SCM
+port_read_body (void *data)
+{
+  struct port_op *op = data;
+
+  op->byte = scm_get_byte_or_eof (op->cookie->port);
+  return SCM_UNSPECIFIED;
+}
+
+/* Read one byte at a time, so that no more of the port is used than
+   getwin needs.  */
 static ssize_t
 port_read (void *cookie, char *buf, size_t siz)
 {
-  SCM port = PTR2SCM (cookie);
+  struct port_op op;
 
-  int c;
-  if (siz >= 1)
-    {
-      c = scm_get_byte_or_eof (port);
-
-      if (c == EOF)
-        return 0;
-      else
-        buf[0] = c;
-
-      if (siz > 1)
-        buf[1] = '\0';
-      return 1;
-    }
-  else
+  if (siz < 1)
     return PORT_ERR;
+
+  op.cookie = cookie;
+  if (port_op_run (port_read_body, &op) == PORT_ERR)
+    return PORT_ERR;
+
+  if (op.byte == EOF)
+    return 0;
+  buf[0] = op.byte;
+  return 1;
+}
+
+static SCM
+port_write_body (void *data)
+{
+  struct port_op *op = data;
+
+  scm_c_write (op->cookie->port, op->out, op->siz);
+  return SCM_UNSPECIFIED;
 }
 
 static ssize_t
 port_write (void *cookie, const char *buf, size_t siz)
 {
-  SCM port = PTR2SCM (cookie);
+  struct port_op op;
 
-  if (siz > SSIZE_MAX)
-    {
-      scm_c_write (port, buf, SSIZE_MAX);
-      return SSIZE_MAX;
-    }
-  else
-    {
-      scm_c_write (port, buf, siz);
-      return siz;
-    }
+  op.cookie = cookie;
+  op.out = buf;
+  op.siz = (siz > SSIZE_MAX) ? SSIZE_MAX : siz;
+  if (port_op_run (port_write_body, &op) == PORT_ERR)
+    return PORT_ERR;
+
+  return op.siz;
+}
+
+static SCM
+port_seek_body (void *data)
+{
+  struct port_op *op = data;
+  SCM new_pos;
+
+  new_pos = scm_seek (op->cookie->port, scm_from_int64 (op->pos),
+                      scm_from_int (op->whence));
+  op->pos = scm_to_int64 (new_pos);
+  return SCM_UNSPECIFIED;
 }
 
 static int
 port_seek (void *cookie, off64_t * pos, int whence)
 {
-  SCM port = PTR2SCM (cookie);
-  SCM new_pos;
+  struct port_op op;
 
-  new_pos = scm_seek (port, scm_from_int64 (*pos), scm_from_int (whence));
-  *pos = scm_to_int64 (new_pos);
+  op.cookie = cookie;
+  op.pos = *pos;
+  op.whence = whence;
+  if (port_op_run (port_seek_body, &op) == PORT_ERR)
+    return PORT_ERR;
+
+  *pos = op.pos;
+  return PORT_OK;
+}
+
+/* Closing the FILE * leaves the Guile port open: it belongs to the
+   caller.  */
+static int
+port_close (void *cookie)
+{
+  (void) cookie;
 
   return PORT_OK;
 }
 
-static int
-port_close (void *cookie)
+#else
+
+/* Close the temporary file FP.  */
+static void
+close_file (void *fp)
 {
-  SCM port = PTR2SCM (cookie);
-
-  scm_close_port (port);
-
-  return PORT_OK;
+  fclose ((FILE *) fp);
 }
 
 #endif
@@ -192,51 +293,63 @@ gucu_newterm (SCM type, SCM outp, SCM inp)
 }
 
 
-/* Create a window based on data saved by putwin */
+/* Create a window from the data that putwin wrote to PORT.  The data
+   is binary, so PORT should be a binary port, such as a file port or
+   a bytevector port.  */
 SCM
 gucu_getwin (SCM port)
 {
   FILE *fp;
   WINDOW *c_win;
 #ifndef GUCU_USE_COOKIE
-  SCM s_c;
-  unsigned char c;
+  char buf[BUFSIZ];
+  size_t n;
 #endif
 
   SCM_ASSERT (scm_is_true (scm_input_port_p (port)), port, SCM_ARG1,
               "getwin");
 
 #ifdef GUCU_USE_COOKIE
-  fp = fopencookie (SCM2PTR (port), "rb", port_funcs);
+  {
+    struct port_cookie cookie;
 
-  if (fp == NULL)
-    return SCM_BOOL_F;
+    port_cookie_init (&cookie, port);
+    fp = fopencookie (&cookie, "rb", port_funcs);
 
-  c_win = getwin (fp);
+    if (fp == NULL)
+      return SCM_BOOL_F;
 
-  fclose (fp);
+    c_win = getwin (fp);
+
+    fclose (fp);
+
+    if (cookie.failed)
+      {
+        if (c_win != NULL)
+          delwin (c_win);
+        port_cookie_rethrow (&cookie);
+      }
+  }
 #else
-  /* Read all of the data in the port and cache it as a temp file */
+  /* Copy all of the data in the port to a temporary file, for getwin
+     to read.  */
+  scm_dynwind_begin (0);
+
   fp = tmpfile ();
-  while (TRUE)
-    {
-      s_c = scm_read_char (port);
+  if (fp == NULL)
+    scm_syserror ("getwin");
+  scm_dynwind_unwind_handler (close_file, fp, SCM_F_WIND_EXPLICITLY);
 
-      if (scm_is_true (scm_eof_object_p (s_c)))
-        break;
-
-      c = scm_to_uint8 (scm_char_to_integer (s_c));
-
-      if (fwrite (&c, sizeof (char), 1, fp) != 1)
-        {
-          scm_syserror ("getwin");
-        }
-    }
+  while ((n = scm_c_read (port, buf, sizeof buf)) > 0)
+    if (fwrite (buf, 1, n, fp) != n)
+      scm_syserror ("getwin");
+  if (fflush (fp) == EOF)
+    scm_syserror ("getwin");
   rewind (fp);
 
-  /* Create a window fromt the contents of the port */
   c_win = getwin (fp);
-  fclose (fp);
+
+  scm_dynwind_end ();
 #endif
 
   if (c_win == NULL)
@@ -246,13 +359,19 @@ gucu_getwin (SCM port)
 }
 
 
-/* Writes all of the data associated with a window to a given port */
+/* Write all of the data of window WIN to PORT.  The data is binary,
+   so PORT should be a binary port, such as a file port or a
+   bytevector port.  */
 SCM
 gucu_putwin (SCM win, SCM port)
 {
   WINDOW *c_win;
   FILE *fp;
   int ret;
+#ifndef GUCU_USE_COOKIE
+  char buf[BUFSIZ];
+  size_t n;
+#endif
 
   SCM_ASSERT (_scm_is_window (win), win, SCM_ARG1, "putwin");
   SCM_ASSERT (scm_is_true (scm_output_port_p (port)), port, SCM_ARG2,
@@ -262,55 +381,43 @@ gucu_putwin (SCM win, SCM port)
 
 #ifdef GUCU_USE_COOKIE
   {
-    SCM out_string_port;
-    size_t i;
+    struct port_cookie cookie;
 
-    /* Create an output port that is based on our custom FILE *
-       port type. We have to create a new port here, instead of just
-       writing to the port parameter received by the function, because
-       closing this opencookie port destroys it. */
-    out_string_port = scm_open_output_string ();
-
-    fp = fopencookie (SCM2PTR (out_string_port), "wb", port_funcs);
+    /* The bytes go straight to PORT, through port_write.  */
+    port_cookie_init (&cookie, port);
+    fp = fopencookie (&cookie, "wb", port_funcs);
 
     if (fp == NULL)
       return SCM_BOOL_F;
 
     ret = putwin (c_win, fp);
 
-    if (ret == ERR)
-      return SCM_BOOL_F;
+    if (fclose (fp) == EOF)
+      ret = ERR;
 
-    /* Push any remaining unbuffered contents from the FILE * into the
-       Guile string port before closing the FILE *. */
-    fflush (fp);
-
-    /* Get the output */
-    SCM out_string = scm_get_output_string (out_string_port);
-
-    /* Shutdown the FILE * stream. */
-    fclose (fp);
-
-    for (i = 0; i < scm_c_string_length (out_string); i++)
-      {
-        SCM c = scm_c_string_ref (out_string, i);
-        scm_write_char (c, port);
-      }
-
+    port_cookie_rethrow (&cookie);
   }
 #else
+  /* putwin writes to a temporary file, which is then copied to
+     PORT.  */
+  scm_dynwind_begin (0);
+
   fp = tmpfile ();
+  if (fp == NULL)
+    scm_syserror ("putwin");
+  scm_dynwind_unwind_handler (close_file, fp, SCM_F_WIND_EXPLICITLY);
+
   ret = putwin (c_win, fp);
   if (ret == OK)
     {
-      char c;
       rewind (fp);
-      while (fread (&c, sizeof (char), 1, fp) == 1)
-        {
-          scm_write_char (SCM_MAKE_CHAR (c), port);
-        }
+      while ((n = fread (buf, 1, sizeof buf, fp)) > 0)
+        scm_c_write (port, buf, n);
+      if (ferror (fp))
+        ret = ERR;
     }
-  fclose (fp);
+
+  scm_dynwind_end ();
 #endif
 
   if (ret == ERR)

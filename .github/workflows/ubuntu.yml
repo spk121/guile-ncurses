@@ -1,0 +1,39 @@
+name: Ubuntu
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  distcheck:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool make gcc pkg-config texinfo \
+            guile-3.0 guile-3.0-dev libncurses-dev libunistring-dev
+
+      - name: Bootstrap
+        run: ./bootstrap
+
+      - name: Configure
+        run: ./configure
+
+      - name: Distcheck
+        run: make -j"$(nproc)" distcheck
+
+      - name: Show test logs
+        if: failure()
+        run: find . -name test-suite.log -exec cat {} +

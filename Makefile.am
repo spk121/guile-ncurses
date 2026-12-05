@@ -23,7 +23,4 @@ AM_DISTCHECK_CONFIGURE_FLAGS = --with-gnu-filesystem-hierarchy
 # Check the Info manual instead of the DVI manual, which needs TeX.
 AM_DISTCHECK_DVI_TARGET = info
 
-# Additional files to distribute
-EXTRA_DIST = README.cygwin README.mingw README.openbsd
-
 SUBDIRS = src/ncurses doc tools test
