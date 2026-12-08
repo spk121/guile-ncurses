@@ -26,7 +26,7 @@ jobs:
     # status in hurd-status.  The last step fails the job if any phase
     # failed, after the logs have been uploaded.
     - name: Distcheck in a Debian GNU/Hurd VM
-      uses: spk121/hurd-vm@v1
+      uses: spk121/hurd-vm@v2
       with:
         sync: scp
         # With mem: 4096 the VM never answered on SSH.
