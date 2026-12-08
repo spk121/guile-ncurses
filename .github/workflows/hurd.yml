@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 120
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     # hurd-vm copies files back from the VM only when 'run' succeeds, so
     # the script below always exits 0, after recording each phase's exit
