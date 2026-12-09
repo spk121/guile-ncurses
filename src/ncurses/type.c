@@ -1018,6 +1018,27 @@ screen_serial_live (unsigned long serial)
   return live;
 }
 
+/* Return the serial number of the current screen.  */
+unsigned long
+gucu_current_screen_serial (void)
+{
+  unsigned long serial;
+
+  scm_i_pthread_mutex_lock (&screen_lock);
+  serial = current_screen_serial;
+  scm_i_pthread_mutex_unlock (&screen_lock);
+
+  return serial;
+}
+
+/* Return true if the screen with serial number SERIAL has not been
+   deleted.  */
+int
+gucu_screen_serial_live (unsigned long serial)
+{
+  return screen_serial_live (serial);
+}
+
 /* Record SCREEN, which was just made by initscr or newterm and is now
    the current screen.  For initscr, SCREEN is NULL.  */
 void

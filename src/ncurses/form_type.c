@@ -53,6 +53,9 @@ typedef struct field_owner
 {
   FIELD *field;
   int refcount;
+  /* The serial number of the screen that was current when the field
+     was made.  The field's working window is on that screen.  */
+  unsigned long screen;
   struct field_owner *next;
 } field_owner;
 
@@ -91,8 +94,16 @@ field_owner_unregister (FIELD *field)
 static void
 field_free_underlying (FIELD *field)
 {
+  field_owner *owner = field_owner_find (field);
+  int screen_live = (owner == NULL
+                     || gucu_screen_serial_live (owner->screen));
+
   field_owner_unregister (field);
-  free_field (field);
+  /* free_field deletes the field's working window.  If delscreen has
+     already freed it with the rest of its screen, the field is leaked
+     instead.  */
+  if (screen_live)
+    free_field (field);
 }
 
 static void
@@ -136,12 +147,14 @@ field_init_refcount (FIELD *field)
   if (owner != NULL)
     {
       owner->refcount = 1;
+      owner->screen = gucu_current_screen_serial ();
       return;
     }
 
   owner = scm_malloc (sizeof (*owner));
   owner->field = field;
   owner->refcount = 1;
+  owner->screen = gucu_current_screen_serial ();
   owner->next = field_owners;
   field_owners = owner;
 }

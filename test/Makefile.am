@@ -274,6 +274,7 @@ NARROWTESTS = \
  form_free_wrong_type.scm \
  form_free_then_use.scm \
  form_delscreen_posted.scm \
+ form_delscreen_field.scm \
  form_delscreen_reused_window.scm \
  form_delwin_in_use.scm \
  form_gc_posted_with_win.scm \
