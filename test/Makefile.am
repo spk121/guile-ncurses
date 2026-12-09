@@ -19,7 +19,7 @@
 TESTLIB = automake-test-lib.scm
 
 AM_TESTS_ENVIRONMENT = \
-	TERMINFO=${am_terminfodir}; export TERMINFO; \
+	TERMINFO="$${TERMINFO:-${am_terminfodir}}"; export TERMINFO; \
 	ORIGTERM=${TERM}; export ORIGTERM; \
 	TERM=xterm; export TERM; \
 	GUILE_AUTO_COMPILE=0; export GUILE_AUTO_COMPILE;
