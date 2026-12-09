@@ -1,3 +1,60 @@
+Michael Gran <spk121@yahoo.com>	2026-12-09
+
+    Do not free fields whose screen has been deleted
+    
+    In the wide-character build, each field has a working window, made on
+    the screen that was current when the field was made.  delscreen frees
+    that window with the rest of the screen.  A field freed afterwards,
+    such as when the garbage collector freed the <field> that
+    current-field gave for it, deleted the window again and crashed.
+    
+    Now each field notes the serial number of its screen, and a field
+    whose screen has been deleted is leaked instead of freed, as forms and
+    menus on a deleted screen are.
+    
+    * src/ncurses/type.c (gucu_current_screen_serial)
+    (gucu_screen_serial_live): New functions.
+    * src/ncurses/type.h: Declare them.
+    * src/ncurses/form_type.c (struct field_owner): Add the screen field.
+    (field_init_refcount): Set it.
+    (field_free_underlying): Do not free a field whose screen has been
+    deleted.
+    * test/form_delscreen_field.scm: New test.
+    * test/Makefile.am (NARROWTESTS): Add it.
+    * NEWS: Mention it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-09
+
+    Accept TYPE_INTEGER in set-field-type!
+    
+    set-field-type! had no case for TYPE_INTEGER, although the manual
+    describes it, so it raised an out-of-range error.
+    
+    * src/ncurses/form_spec.c (gucu_set_field_type_x): Handle
+    TYPE_INTEGER.
+    * test/form_field_type_integer.scm: New test.
+    * test/Makefile.am (NARROWTESTS): Add it.
+    * NEWS: Mention it.
+
+Michael Gran <spk121@yahoo.com>	2026-12-09
+
+    Give key codes back to getch from ungetch
+    
+    In the wide-character build, ungetch pushed an integer back with
+    unget_wch, as if it were a character.  So a key code, such as
+    KEY_DOWN, came back from getch as a character, or ungetch failed
+    when the locale could not encode it.
+    
+    Now an integer of at least KEY_MIN is pushed back with ungetch, as a
+    key code.
+    
+    * src/ncurses/curs_func.c (gucu_ungetch): Push key codes back with
+    ungetch.
+    * test/curs_getch_ungetch_key.scm: New test.
+    * test/Makefile.am (NARROWTESTS): Add it.
+    * doc/guile-ncurses.texi (ungetch): Say that it takes key codes.
+    * NEWS: Mention it.
+
 Michael Gran <spk121@yahoo.com>	2026-12-04
 
     Keep port errors from escaping the fopencookie callbacks
