@@ -95,8 +95,6 @@
             menu?
             menu=?
             menu-format
-            set-menu-items!
-            menu-items
             menu-spacing
             scale-menu
             menu-itemlen

@@ -1,7 +1,7 @@
 /*
   gucuconfig.h
 
-  Copyright 2009, 2010, 2019 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -32,15 +32,6 @@
 #define UNUSED __attribute__ ((unused))
 #else
 #define UNUSED
-#endif
-
-/* After 1.9.4, characters are codepoints.  */
-#if SCM_MAJOR_VERSION > 1				 \
-  || (SCM_MAJOR_VERSION == 1 && SCM_MINOR_VERSION > 9)	 \
-  || (SCM_MAJOR_VERSION == 1 && SCM_MINOR_VERSION == 9 && SCM_MICRO_VERSION >= 4)
-#define GUILE_CHARS_ARE_UCS4
-#else
-#undef GUILE_CHARS_ARE_UCS4
 #endif
 
 #endif

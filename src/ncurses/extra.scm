@@ -2,7 +2,7 @@
 
 ;; extra.scm
 
-;; Copyright 2010, 2011, 2016, 2019 Free Software Foundation, Inc.
+;; Copyright 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
@@ -88,8 +88,8 @@
             termios-vmin-set!
 
             ptsmakeraw
-            O_RDRW
-            O_NOCTTY
+
+            wcwidth
             ))
 
 (define (iflag-symbol->const x)
@@ -256,8 +256,7 @@
      (else #f))))
 
 (define (termios-csize-set! term siz)
-  (let ((c (logand CSIZE (termios-cflag term)))
-        (rest (lognot (logand (lognot CSIZE) (termios-cflag term)))))
+  (let ((rest (logand (lognot CSIZE) (termios-cflag term))))
     (cond
      ((= siz 5) (termios-cflag-set! term (logior rest CS5)))
      ((= siz 6) (termios-cflag-set! term (logior rest CS6)))
@@ -265,9 +264,8 @@
      ((= siz 8) (termios-cflag-set! term (logior rest CS8))))))
 
 (define (termios-makeraw! term)
-  (termios-csize-set! term 8)
-  (termios-flag-clear! term '(IGNBRK BRKINT PARMRK ISTROP INLCR IGNCR ICRNL IXON))
-  (termios-flag-clear! tgerm '(OPOST ECHO ECHONL ICANON ISIG IEXTEN CSIZE PARENB)))
+  "Set TERM for raw input and output, as cfmakeraw does."
+  (cfmakeraw! term))
 
 (define (termios-veof-get term) (termios-cc term VEOF))
 (define (termios-veol-get term) (termios-cc term VEOL))
@@ -317,7 +315,7 @@ range for T is 0 to 25.5, with a useful resolution of 0.1 seconds."
    ((and (integer? x) (logtest x A_ALTCHARSET))
     1)
    ((xchar? x)
-    (%strwidth (xchar-chars x)))
+    (%strwidth (apply string (xchar-chars x))))
    ((string? x)
     (%strwidth x))
    ((and (list? x) (every xchar? x))
@@ -577,4 +575,3 @@ it returns the next slower valid value."
 (if (defined? 'ptsname)         (export ptsname))
 (if (defined? 'openpt)          (export openpt))
 (if (defined? 'grantpt)         (export grantpt))
-(if (defined? '%strwidth)       (export wcwidth))

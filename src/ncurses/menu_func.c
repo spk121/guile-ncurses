@@ -1,7 +1,7 @@
 /*
   menu_func.c
 
-  Copyright 2009, 2010, 2014, 2016, 2019 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -446,7 +446,11 @@ gucu_menu_request_name (SCM request)
 
   c_request = scm_to_int (request);
 
-  s_ret = scm_from_locale_string (menu_request_name (c_request));
+  const char *name = menu_request_name (c_request);
+  if (name == NULL)
+    scm_out_of_range ("menu-request-name", request);
+
+  s_ret = scm_from_locale_string (name);
 
   return s_ret;
 }
@@ -491,6 +495,7 @@ gucu_set_menu_win (SCM menu, SCM win)
 {
   MENU *c_menu;
   WINDOW *c_win;
+  window_owner *c_old;
   int ret;
 
   SCM_ASSERT (_scm_is_menu (menu), menu, SCM_ARG1, "set-menu-win!");
@@ -498,10 +503,17 @@ gucu_set_menu_win (SCM menu, SCM win)
 
   c_menu = _scm_to_menu (menu);
   c_win = _scm_to_window (win);
+  /* The owner record of the window this menu was a user of, if any.  */
+  c_old = scm_foreign_object_ref (menu, 3);
 
   ret = set_menu_win (c_menu, c_win);
   if (ret == E_POSTED)
     menu_posted_error ("set-menu-win!");
+
+  /* The menu is now a user of the new window instead of the old one,
+     so neither can be freed while the menu holds it.  */
+  scm_foreign_object_set_x (menu, 3, window_retain (c_win));
+  window_release (c_old);
 
   /* Protect the window from GC */
   scm_foreign_object_set_x (menu, 1, SCM_UNPACK_POINTER (win));
@@ -515,6 +527,7 @@ gucu_set_menu_sub (SCM menu, SCM win)
 {
   MENU *c_menu;
   WINDOW *c_win;
+  window_owner *c_old;
   int ret;
 
   SCM_ASSERT (_scm_is_menu (menu), menu, SCM_ARG1, "set-menu-sub!");
@@ -522,10 +535,17 @@ gucu_set_menu_sub (SCM menu, SCM win)
 
   c_menu = _scm_to_menu (menu);
   c_win = _scm_to_window (win);
+  /* The owner record of the window this menu was a user of, if any.  */
+  c_old = scm_foreign_object_ref (menu, 4);
 
   ret = set_menu_sub (c_menu, c_win);
   if (ret == E_POSTED)
     menu_posted_error ("set-menu-sub!");
+
+  /* The menu is now a user of the new window instead of the old one,
+     so neither can be freed while the menu holds it.  */
+  scm_foreign_object_set_x (menu, 4, window_retain (c_win));
+  window_release (c_old);
 
   /* Protect the window from GC */
   scm_foreign_object_set_x (menu, 2, SCM_UNPACK_POINTER (win));

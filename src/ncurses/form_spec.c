@@ -1,7 +1,7 @@
 /*
   form_spec.c
 
-  Copyright 2009, 2010, 2014, 2019 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -270,27 +270,52 @@ gucu_set_field_type_x (SCM field, SCM type, SCM a, SCM b, SCM c)
       SCM_ASSERT (scm_is_integer (b), b, SCM_ARG4, "set-field-type!");
       SCM_ASSERT (scm_is_integer (c), c, SCM_ARG5, "set-field-type!");
 
+      c_case_sensitivity = scm_to_int (b);
+      c_partial = scm_to_int (c);
+
       len = scm_to_size_t (scm_length (a));
-      c_str_list =
-        scm_gc_malloc (sizeof (char *) * (len + 1), "set-field-type!");
+      if (len == 0)
+        scm_wrong_type_arg_msg ("set-field-type!", SCM_ARG3, a,
+                                "non-empty list of strings");
+      for (i = 0; i < len; i++)
+        SCM_ASSERT (scm_is_string (scm_list_ref (a, scm_from_size_t (i))),
+                    a, SCM_ARG3, "set-field-type!");
+
+      /* Use a dynwind context so that the strings are freed even if
+         a conversion throws partway through the list.  ncurses makes
+         its own copy of the keywords.  */
+      scm_dynwind_begin (0);
+      c_str_list = scm_malloc (sizeof (char *) * (len + 1));
+      scm_dynwind_free (c_str_list);
       for (i = 0; i < len; i++)
         {
           c_str_list[i] = (scm_to_locale_string
-                           (scm_list_ref (a, scm_from_int (i))));
+                           (scm_list_ref (a, scm_from_size_t (i))));
+          scm_dynwind_free (c_str_list[i]);
         }
-      c_str_list[len - 1] = (char *) 0;
-      c_case_sensitivity = scm_to_int (b);
-      c_partial = scm_to_int (c);
+      c_str_list[len] = (char *) 0;
 
       ret =
         set_field_type (c_field, TYPE_ENUM, c_str_list, c_case_sensitivity,
                         c_partial);
+      scm_dynwind_end ();
+    }
+  else if (scm_is_true (scm_eq_p (type,
+                                  scm_from_locale_symbol ("TYPE_INTEGER"))))
+    {
+      int c_padding;
+      long c_min;
+      long c_max;
 
-      for (i = 0; i < len; i++)
-        {
-          free (c_str_list[i]);
-        }
-      free (c_str_list);
+      SCM_ASSERT (scm_is_integer (a), a, SCM_ARG3, "set-field-type!");
+      SCM_ASSERT (scm_is_integer (b), b, SCM_ARG4, "set-field-type!");
+      SCM_ASSERT (scm_is_integer (c), c, SCM_ARG5, "set-field-type!");
+
+      c_padding = scm_to_int (a);
+      c_min = scm_to_long (b);
+      c_max = scm_to_long (c);
+
+      ret = set_field_type (c_field, TYPE_INTEGER, c_padding, c_min, c_max);
     }
   else if (scm_is_true (scm_eq_p (type,
                                   scm_from_locale_symbol ("TYPE_NUMERIC"))))

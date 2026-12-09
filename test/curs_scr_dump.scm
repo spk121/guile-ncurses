@@ -1,4 +1,4 @@
-;; Copyright 2009, 2010, 2016 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -25,7 +25,10 @@
 
 (automake-test
  (let ((win (initscr))
-       (fname (tmpnam)))
+       (fname (let* ((tmpl (string-copy "gucuXXXXXX"))
+                     (port (mkstemp! tmpl)))
+                (close-port port)
+                tmpl)))
 
    (clear win)
    (addstr win "xxx" #:x 0 #:y 0)
@@ -45,7 +48,7 @@
      (endwin)
      (newline)
      (delete-file fname)
-     (format #t "tmpnam: ~s~%" fname)
+     (format #t "file name: ~s~%" fname)
      (format #t "instr: ~s~%" x1)
      (string=? "xxx" x1)
      'skipped)))

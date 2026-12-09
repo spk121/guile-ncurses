@@ -1,7 +1,7 @@
 /*
 curs_port.h
 
-Copyright 2009, 2010, 2014 Free Software Foundation, Inc.
+Copyright 2009, 2010, 2014, 2016 Free Software Foundation, Inc.
 
 This file is part of GNU Guile-Ncurses.
 
@@ -42,9 +42,9 @@ License along with Guile-Ncurses.  If not, see
 
 #include "visibility.h"
 
-GUCU_API SCM gucu_newterm (SCM a, SCM b, SCM c);
-GUCU_API SCM gucu_getwin (SCM port);
-GUCU_API SCM gucu_putwin (SCM win, SCM port);
+GUCU_LOCAL SCM gucu_newterm (SCM a, SCM b, SCM c);
+GUCU_LOCAL SCM gucu_getwin (SCM port);
+GUCU_LOCAL SCM gucu_putwin (SCM win, SCM port);
 
 GUCU_LOCAL void gucu_init_port (void);
 

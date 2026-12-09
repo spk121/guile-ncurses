@@ -1,7 +1,7 @@
 /*
   curs_func.c
 
-  Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -489,7 +489,7 @@ gucu_derwin (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x)
   if (ret == 0)
     return SCM_BOOL_F;
 
-  return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+  return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 }
 
 /* Send to the physical terminal all the changes committed by calls to
@@ -516,7 +516,8 @@ gucu_dupwin (SCM win)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window (ret);
+  /* ncurses puts the duplicate on the screen of WIN.  */
+  return _scm_from_new_window_like (win, ret);
 }
 
 /* Enable the echoing of user-typed characters */
@@ -747,12 +748,24 @@ gucu_immedok_x (SCM win, SCM bf)
 SCM
 gucu_initscr ()
 {
+  static int first = 1;
   WINDOW *ret;
 
   ret = initscr ();
   /* Initscr only fails when something really bad happens. */
   if (ret == NULL)
     return SCM_BOOL_F;
+
+  /* Only the first call of initscr makes a screen.  Later calls
+     return the stdscr of the current screen.  */
+  if (first)
+    {
+      gucu_screen_created (NULL);
+      first = 0;
+    }
+
+  /* Deferred frees of ncurses structures are run in this thread.  */
+  gucu_set_curses_thread ();
 
   return _scm_from_window_full (SCM_BOOL_F,
                                 scm_from_locale_string ("initscr"), ret);
@@ -992,7 +1005,7 @@ SCM
 gucu_keyname (SCM ch)
 {
   int c_key;
-  char *ret;
+  const char *ret;
 
   SCM_ASSERT (scm_is_integer (ch) || SCM_CHARP (ch), ch, SCM_ARG1, "keyname");
 
@@ -1028,6 +1041,9 @@ gucu_keypad_x (SCM win, SCM bf)
   WINDOW *c_win;
   bool c_bf;
   int ret;
+
+  SCM_ASSERT (_scm_is_window (win), win, SCM_ARG1, "keypad!");
+  SCM_ASSERT (scm_is_bool (bf), bf, SCM_ARG2, "keypad!");
 
   c_win = _scm_to_window (win);
   c_bf = scm_to_bool (bf);
@@ -1213,7 +1229,7 @@ gucu_newpad (SCM nlines, SCM ncols)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window (ret);
+  return _scm_from_new_window (ret);
 }
 
 /* Creates and returns a pointer to a new window */
@@ -1233,9 +1249,9 @@ gucu_newwin (SCM nlines, SCM ncols, SCM begin_y, SCM begin_x, SCM name)
     return SCM_BOOL_F;
 
   if (SCM_UNBNDP (name))
-    return _scm_from_window (c_win);
+    return _scm_from_new_window (c_win);
 
-  return _scm_from_window_full (SCM_BOOL_F, name, c_win);
+  return _scm_from_new_window_full (SCM_BOOL_F, name, c_win);
 }
 
 /* Translate return to newline on input */
@@ -1682,6 +1698,7 @@ gucu_set_term (SCM newterminal)
   c_newterminal = _scm_to_screen (newterminal);
 
   set_term (c_newterminal);
+  gucu_screen_selected (c_newterminal);
 
   return SCM_UNSPECIFIED;
 }
@@ -1710,7 +1727,7 @@ gucu_subpad (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x)
   if (ret == NULL)
     return SCM_BOOL_F;
 
-  return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+  return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 }
 
 /* Return a pointer to a new window that is within and shares memory with
@@ -1733,9 +1750,9 @@ gucu_subwin (SCM orig, SCM nlines, SCM ncols, SCM begin_y, SCM begin_x,
     return SCM_BOOL_F;
 
   if (SCM_UNBNDP (name))
-    return _scm_from_window_full (orig, SCM_BOOL_F, ret);
+    return _scm_from_new_window_full (orig, SCM_BOOL_F, ret);
 
-  return _scm_from_window_full (orig, name, ret);
+  return _scm_from_new_window_full (orig, name, ret);
 }
 
 /* When called with true, wsyncup is called automatically whenever the
@@ -1866,7 +1883,14 @@ gucu_ungetch (SCM ch)
       }
     else if (scm_is_integer (ch))
       {
-        ret = unget_wch (scm_to_uint (ch));
+        unsigned int c_ch = scm_to_uint (ch);
+
+        /* A key code, such as KEY_DOWN, goes back as a key code.
+           Anything below KEY_MIN is a character.  */
+        if (c_ch >= KEY_MIN)
+          ret = ungetch (c_ch);
+        else
+          ret = unget_wch (c_ch);
       }
     else
       {

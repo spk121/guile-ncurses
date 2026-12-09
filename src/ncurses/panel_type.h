@@ -42,10 +42,10 @@
 GUCU_LOCAL int _scm_is_panel (SCM x);
 GUCU_LOCAL PANEL *_scm_to_panel (SCM x);
 
-GUCU_API SCM equalp_panel (SCM a, SCM b);
-GUCU_API SCM gucu_is_panel_p (SCM x);
-GUCU_API SCM gucu_make_panel_x (SCM arg1);
-GUCU_API SCM gucu_del_panel_x (SCM arg1);
+GUCU_LOCAL SCM equalp_panel (SCM a, SCM b);
+GUCU_LOCAL SCM gucu_is_panel_p (SCM x);
+GUCU_LOCAL SCM gucu_make_panel_x (SCM arg1);
+GUCU_LOCAL SCM gucu_del_panel_x (SCM arg1);
 
 GUCU_API void gucu_panel_init_type (void);
 

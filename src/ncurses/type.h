@@ -1,7 +1,7 @@
 /*
   type.h
 
-  Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+  Copyright 2009, 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -83,12 +83,12 @@ GUCU_LOCAL SCM _scm_xchar_from_cchar (cchar_t * x);
 #endif
 GUCU_LOCAL SCM _scm_xchar_from_chtype (chtype x);
 
-GUCU_API SCM gucu_schar_from_char (SCM c);
-GUCU_API SCM gucu_schar_from_wchar (SCM c);
-GUCU_API SCM gucu_schar_to_char (SCM c);
-GUCU_API SCM gucu_schar_to_wchar (SCM c);
-GUCU_API SCM gucu_xchar_from_chtype (SCM c);
-GUCU_API SCM gucu_xchar_to_chtype (SCM c);
+GUCU_LOCAL SCM gucu_schar_from_char (SCM c);
+GUCU_LOCAL SCM gucu_schar_from_wchar (SCM c);
+GUCU_LOCAL SCM gucu_schar_to_char (SCM c);
+GUCU_LOCAL SCM gucu_schar_to_wchar (SCM c);
+GUCU_LOCAL SCM gucu_xchar_from_chtype (SCM c);
+GUCU_LOCAL SCM gucu_xchar_to_chtype (SCM c);
 
 
 /*****************************************************************************/
@@ -133,7 +133,7 @@ GUCU_LOCAL int _scm_is_mevent (SCM x);
 GUCU_LOCAL MEVENT *_scm_to_mevent (SCM x);
 GUCU_LOCAL SCM _scm_from_mevent (MEVENT *);
 
-GUCU_API SCM gucu_is_mevent_p (SCM x);
+GUCU_LOCAL SCM gucu_is_mevent_p (SCM x);
 
 GUCU_LOCAL int _scm_is_screen (SCM x);
 GUCU_LOCAL SCREEN *_scm_to_screen (SCM x);
@@ -142,18 +142,44 @@ GUCU_LOCAL void _scm_to_screen_and_ports (SCM x, SCREEN **screen,
                                           FILE **ifp, FILE **ofp);
 GUCU_LOCAL void _scm_free_screen (SCM x);
 
-GUCU_API SCM gucu_is_screen_p (SCM x);
+GUCU_LOCAL SCM gucu_is_screen_p (SCM x);
 
 extern SCM window_fo_type;
 
-GUCU_LOCAL size_t free_window (SCM x);
+/* A function that frees ncurses structures, called with the pointers
+   given to gucu_defer_free.  */
+typedef void (*gucu_free_func) (void *a, void *b, void *c);
+
+GUCU_LOCAL void gucu_defer_free (gucu_free_func func, void *a, void *b,
+                                 void *c);
+GUCU_LOCAL void gucu_init_deferred_free (void);
+GUCU_LOCAL void gucu_set_curses_thread (void);
+GUCU_LOCAL void gucu_screen_created (SCREEN *screen);
+GUCU_LOCAL void gucu_screen_selected (SCREEN *screen);
+GUCU_LOCAL unsigned long gucu_current_screen_serial (void);
+GUCU_LOCAL int gucu_screen_serial_live (unsigned long serial);
+GUCU_LOCAL void gucu_panel_created (SCM win, PANEL *panel);
+GUCU_LOCAL int gucu_panel_delete (PANEL *panel);
+GUCU_LOCAL SCM gucu_panel_count (void);
+
+GUCU_LOCAL int free_window (SCM x);
+/* The record of a window created by this library, which counts the
+   forms, menus and subwindows that use it.  */
+typedef struct window_owner window_owner;
+GUCU_LOCAL window_owner *window_retain (WINDOW *win);
+GUCU_LOCAL void window_release (window_owner *owner);
+GUCU_LOCAL int window_freed (window_owner *owner);
 
 GUCU_LOCAL int _scm_is_window (SCM x);
 GUCU_LOCAL WINDOW *_scm_to_window (SCM x);
 GUCU_LOCAL SCM _scm_from_window (WINDOW *x);
 GUCU_LOCAL SCM _scm_from_window_full (SCM parent, SCM name, WINDOW *win);
+GUCU_LOCAL SCM _scm_from_new_window (WINDOW *x);
+GUCU_LOCAL SCM _scm_from_new_window_like (SCM orig, WINDOW *win);
+GUCU_LOCAL SCM _scm_from_new_window_full (SCM parent, SCM name,
+                                         WINDOW *win);
 
-GUCU_API SCM gucu_is_window_p (SCM x);
+GUCU_LOCAL SCM gucu_is_window_p (SCM x);
 
 GUCU_LOCAL void gucu_init_type (void);
 

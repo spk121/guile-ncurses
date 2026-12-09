@@ -2,7 +2,7 @@
 
 # Makefile.am for GNU Guile-Ncurses.
 #
-# Copyright 2009, 2010, 2014 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2014, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -33,25 +33,27 @@ libguile_ncurses_la_SOURCES = curs_const.c		\
 	type.c type.h                                                   \
 	unicode.c unicode.h visibility.h
 
-libguile_ncurses_la_CPPFLAGS = $(GUILE_CFLAGS)
+AM_CPPFLAGS = $(GUILE_CFLAGS)
+AM_CFLAGS = $(CFLAG_VISIBILITY)
 
 if WARN
-libguile_ncurses_la_CPPFLAGS += -Wall -Wextra -Wstrict-prototypes	\
+AM_CFLAGS += -Wall -Wextra -Wstrict-prototypes	\
 -Wmissing-prototypes -Wpointer-arith -Wreturn-type -Wcast-qual		\
 -Wswitch -Wshadow -Wcast-align -Wwrite-strings -Wchar-subscripts	\
 -Winline -Wnested-externs -Wredundant-decls -Wunused -Wformat=2
 endif
 
 if WIDE
-libguile_ncurses_la_CPPFLAGS += -D_XOPEN_SOURCE_EXTENDED
+AM_CPPFLAGS += -D_XOPEN_SOURCE_EXTENDED
 endif
 
 if BUILDING_DLL
-libguile_ncurses_la_CPPFLAGS += -DGUCU_DLL -DGUCU_DLL_EXPORTS
+AM_CPPFLAGS += -DGUCU_DLL -DGUCU_DLL_EXPORTS
 endif
 
 libguile_ncurses_la_LDFLAGS = -no-undefined -version-info	\
-$(LIBGUILE_NCURSES_INTERFACE) $(GUILE_LDFLAGS)
+$(LIBGUILE_NCURSES_INTERFACE)
+libguile_ncurses_la_LIBADD = $(CURSES_LIBS) $(GUILE_LTLIBS)
 
 # On Windows, make sure the DLL is installed into the
 # $guileextensiondir and not into $guileextensiondir/../bin
@@ -76,6 +78,13 @@ pkgguileobjectdir = $(guileobjectdir)/ncurses
 pkgguileobject_DATA = $(dist_pkgguilesite_DATA:%.scm=%.go)
 
 $(pkgguileobject_DATA): libguile-ncurses.la
+
+# Install the compiled files after the source files, so that they are
+# newer, and Guile does not ignore them.  The target is named through a
+# variable, so that Automake adds this prerequisite to its own rule
+# instead of replacing the rule.
+guile_install_go_files = install-pkgguileobjectDATA
+$(guile_install_go_files): install-dist_pkgguilesiteDATA
 extra.go: curses.go
 form.go: eti.go
 menu.go: eti.go
@@ -84,7 +93,7 @@ menu.go: eti.go
 GUILEC_FLAGS = -Warity-mismatch -Wformat -Wunused-variable
 
 .scm.go:
-	GUILE_AUTO_COMPILE=0 \
+	$(AM_V_GEN)GUILE_AUTO_COMPILE=0 \
 	LTDL_LIBRARY_PATH=$(abs_builddir)/.libs \
 	$(GUILD) compile --target="$(host)" $(GUILEC_FLAGS) \
 	 -L "$(abs_builddir)/.." -L "$(abs_srcdir)/.." -o "$@" "$<"

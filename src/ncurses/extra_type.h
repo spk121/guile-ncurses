@@ -1,7 +1,7 @@
 /*
   extra_type.h
 
-  Copyright 2010 Free Software Foundation, Inc.
+  Copyright 2010, 2011, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -29,15 +29,11 @@
 #endif
 
 #ifdef ENABLE_TERMIOS
-GUCU_LOCAL extern scm_t_bits termios_tag;
-
 GUCU_LOCAL int _scm_is_termios (SCM x);
 GUCU_LOCAL struct termios *_scm_to_termios (SCM x);
-GUCU_LOCAL SCM _scm_from_termios (struct termios *x);
 
-GUCU_API SCM gucu_is_termios_p (SCM x);
-GUCU_API SCM gucu_new_termios (void);
-GUCU_API SCM gucu_del_termios (SCM arg1);
+GUCU_LOCAL SCM gucu_is_termios_p (SCM x);
+GUCU_LOCAL SCM gucu_new_termios (void);
 #endif /* ENABLE_TERMIOS */
 
 GUCU_LOCAL void gucu_extra_init_type (void);

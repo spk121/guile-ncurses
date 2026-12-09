@@ -1,11 +1,11 @@
 #!/bin/sh
-GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
+GUILE_AUTO_COMPILE=0 exec guile -e main -s "$0" "$@"
 !#
 ;; -*- Mode: scheme; indent-tabs-mode: nil -*-
 
 ;; posix-explorer
 
-;; Copyright 2014, 2016 Free Software Foundation, Inc.
+;; Copyright 2014, 2016, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
@@ -28,6 +28,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
 ;;; may as well make a useful program for my demo.
 
 (use-modules 
+ (ice-9 format)
  (ice-9 getopt-long)
  ;; (ice-9 i18n)
  (ncurses curses)
@@ -138,7 +139,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
          (now-cpu (times)))
     (list
      (list "Current Time in Epoch" (number->string curtime))
-     (list "Seconds in Epoch" (format #f "~S.~S" timeofday-sec timeofday-usec))
+     (list "Seconds in Epoch" (format #f "~d.~6,'0d" timeofday-sec timeofday-usec))
      (list "Local Time" (strftime "%c" now-local))
      (list "Local Day of Year" (number->string (tm:yday now-local)))
      (list "Daylight Savings" (cond ((= 0 (tm:isdst now-local)) "no")
@@ -179,13 +180,13 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
        (list "Group Name" (or (false-if-exception (group:name gid-gr)) "unknown"))
        (list "Group Password" (or (false-if-exception (group:passwd gid-gr)) "unknown"))
        (list "Group ID" (or (false-if-exception (number->string (group:gid gid-gr))) "unknown"))
-       (list "Effective User Name" (or (false-if-exception (passwd:name uid-pw)) "unknown"))
-       (list "Effective User Password" (or (false-if-exception (passwd:passwd uid-pw)) "unknown"))
-       (list "Effective User ID" (or (false-if-exception (number->string (passwd:uid uid-pw))) "unknown"))
-       (list "Effective User Group ID" (or (false-if-exception (number->string (passwd:gid uid-pw))) "unknown"))
-       (list "Effective User Full Name" (or (false-if-exception (passwd:gecos uid-pw)) "unknown"))
-       (list "Effective User Shell" (or (false-if-exception (passwd:shell uid-pw)) "unknown"))
-       (list "Effective User Home" (or (false-if-exception (passwd:dir uid-pw)) "unknown"))
+       (list "Effective User Name" (or (false-if-exception (passwd:name euid-pw)) "unknown"))
+       (list "Effective User Password" (or (false-if-exception (passwd:passwd euid-pw)) "unknown"))
+       (list "Effective User ID" (or (false-if-exception (number->string (passwd:uid euid-pw))) "unknown"))
+       (list "Effective User Group ID" (or (false-if-exception (number->string (passwd:gid euid-pw))) "unknown"))
+       (list "Effective User Full Name" (or (false-if-exception (passwd:gecos euid-pw)) "unknown"))
+       (list "Effective User Shell" (or (false-if-exception (passwd:shell euid-pw)) "unknown"))
+       (list "Effective User Home" (or (false-if-exception (passwd:dir euid-pw)) "unknown"))
        (list "Effective Group Name" (or (false-if-exception (group:name egid-gr)) "unknown"))
        (list "Effective Group Password" (or (false-if-exception (group:passwd egid-gr)) "unknown"))
        (list "Effective Group ID" (or (false-if-exception (number->string (group:gid egid-gr))) "unknown"))))))
@@ -377,5 +378,3 @@ box."
           (let ((mainwin (mainwin-initialize)))
             (do-main-menu mainwin)
             (mainwin-finalize mainwin))))))
-
-(main (command-line))

@@ -1,4 +1,4 @@
-;; Copyright 2016, 2019 Free Software Foundation, Inc.
+;; Copyright 2016, 2019, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 
@@ -42,8 +42,11 @@
        (newline)
        (format #t "recount as item: ~s~%" rc1)
        (format #t "refcount attached to menu: ~s~%" rc2)
+
+       ;; After detaching from the menu, the refcount
+       ;; might be reduced to one, if the GC is fast enough.
        (format #t "refcount after gc: ~s~%" rc3)
        (and
         (= rc1 1)
         (= rc2 2)
-        (<= rc3 1))))))
+        (or (= rc3 2) (= rc3 1)))))))

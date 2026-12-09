@@ -3,7 +3,7 @@
 ;;;; m007_menu_attributes.test --- set-menu-fore set-menu-back
 ;;;; set-menu-grey menu-fore menu-back menu-grey
 
-;; Copyright 2009, 2010 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2016 Free Software Foundation, Inc.
 
 ;; This file is part of Guile-Ncurses.
 

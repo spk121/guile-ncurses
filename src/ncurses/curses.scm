@@ -2,7 +2,7 @@
 
 ;; curses.scm
 
-;; Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2020 Free Software Foundation, Inc.
+;; Copyright 2009, 2010, 2011, 2013, 2014, 2016, 2019, 2020, 2026 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Guile-Ncurses.
 
@@ -360,7 +360,6 @@
             noraw!
             notimeout!
             noutrefresh
-            open-curses-port
             overlay
             overwrite
             pair-content
@@ -492,9 +491,6 @@
             del-panel!
             ))
 
-(if (string=? "1.8" (string-take (version) 3))
-    (use-syntax (ice-9 syncase)))
-
 ;;; The xchar type library
 
 ;; The xchar type -- a Guile version of the NCurses cchar_t
@@ -598,7 +594,7 @@ name of the character as as string."
              chars))
     (format port ">")))
 
-(define rtd-xchar (make-record-type "complex-char" '(attr color chars) print-xchar))
+(define rtd-xchar (make-record-type 'complex-char '(attr color chars) print-xchar))
 (define make-xchar (record-constructor rtd-xchar))
 (define xchar? (record-predicate rtd-xchar))
 (define xchar-attr (record-accessor rtd-xchar 'attr))
@@ -621,8 +617,6 @@ name of the character as as string."
               (drop x 2)))
 
 
-;; Guile 1.8.x's equal? is sufficient to compare two xchars, but,
-;; Guile 1.6.x's equal? always returns false when comparing two xchars
 (define (xchar-equal? a b)
   "A comparison predicate for complex characters"
   (and
@@ -1540,7 +1534,9 @@ moving to the position X, Y"
        (scm-error 'misc-error "deleteln" "Bad state" '() #f))))
 
 (define (delscreen scr)
-  "Frees a screen created by 'newterm'.  Can't be called before 'endwin'."
+  "Frees a screen created by 'newterm'.  Can't be called before 'endwin'.
+This also frees the windows and panels of the screen, which are no
+longer windows afterwards."
   (unless (screen? scr)
     (scm-error 'wrong-type-arg "delscreen"
                "Wrong type argument in position 1 (expecting screen): ~S"
@@ -1550,11 +1546,14 @@ moving to the position X, Y"
        (scm-error 'misc-error "delscreen" "Bad state" '() #f)))
 
 (define (delwin win)
-  "Forcibly frees a window.  Note that the garbage collector will normally
-free a window when it is no longer being used, so calling this explicitly is
-usually not necessary."
+  "Frees a window.  Note that the garbage collector will normally free a
+window when it is no longer being used, so calling this explicitly is
+usually not necessary.  It is an error to free a window that still has
+subwindows or that is the window or subwindow of a form or menu."
   (assert-window win)
-  (%delwin win))
+  (or (%delwin win)
+      (scm-error 'misc-error "delwin" "Window is still in use: ~S"
+                 (list win) #f)))
 
 (define* (derwin origwin nlines ncols begin_y begin_x #:key (panel #f))
   "Creates and returns a new window with the given number of lines and
@@ -1893,7 +1892,9 @@ in the given window.  Optionally move to X, Y before doing the insertion."
 (define* (instr win #:key y x (n -1))
   "Returns, as a simple string, the characters starting at the current
 position in the given window.  If N is given, the string will contain
-no more than N characters.  If Y and X are given, move to X, Y first."
+no more than N characters; an N of -1, the default, gets the rest of
+the line.  If Y and X are given, move to X, Y first.  Returns #f if the
+characters cannot be read."
   (assert-window win)
   (assert-pos-if-defined x y)
   (assert-integer n)
@@ -2617,7 +2618,6 @@ by the given window."
 ;; compile time options
 (if (defined? 'KEY_EVENT)    (export KEY_EVENT))
 (if (defined? 'key-defined)  (export key-defined))
-(if (defined? 'ptsraw)       (export ptsraw))
 (if (defined? '%newterm)     (export newterm))
 (if (defined? 'BUTTON5_PRESSED) (export BUTTON5_PRESSED))
 (if (defined? 'BUTTON5_RELEASED) (export BUTTON5_RELEASED))

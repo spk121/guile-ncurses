@@ -1,7 +1,7 @@
 /*
   extra_func.c
 
-  Copyright 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+  Copyright 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
   This file is part of GNU Guile-Ncurses.
 
@@ -23,15 +23,12 @@
 #include <config.h>
 #include <gucuconfig.h>
 
-#include <assert.h>
 #include <libguile.h>
+#include <stdbool.h>
+#include <stdlib.h>
 #include <sys/types.h>
-#ifdef GUILE_CHARS_ARE_UCS4
+#include <unistd.h>
 #include <uniwidth.h>
-#include <unilbrk.h>
-#else
-#include <wchar.h>
-#endif
 #ifdef ENABLE_TERMIOS
 #include <termios.h>
 #endif
@@ -41,6 +38,19 @@
 #include "type.h"
 
 #ifdef ENABLE_TERMIOS
+/* Clear the flags that make a terminal do input and output
+   processing, and set 8-bit characters, as cfmakeraw does.  */
+static void
+set_raw_flags (struct termios *t)
+{
+  t->c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP
+                  | INLCR | IGNCR | ICRNL | IXON);
+  t->c_oflag &= ~OPOST;
+  t->c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
+  t->c_cflag &= ~(CSIZE | PARENB);
+  t->c_cflag |= CS8;
+}
+
 SCM
 gucu_cfgetispeed (SCM s_termios)
 {
@@ -51,7 +61,7 @@ gucu_cfgetispeed (SCM s_termios)
               "cfgetispeed");
   c_termios = _scm_to_termios (s_termios);
   c_ret = cfgetispeed (c_termios);
-  return scm_from_uint (c_ret);
+  return scm_from_uintmax (c_ret);
 }
 
 SCM
@@ -64,7 +74,7 @@ gucu_cfgetospeed (SCM s_termios)
               "cfgetospeed");
   c_termios = _scm_to_termios (s_termios);
   c_ret = cfgetospeed (c_termios);
-  return scm_from_uint (c_ret);
+  return scm_from_uintmax (c_ret);
 }
 
 SCM
@@ -74,7 +84,14 @@ gucu_cfmakeraw_x (SCM s_termios)
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1, "cfmakeraw!");
   c_termios = _scm_to_termios (s_termios);
+#ifdef HAVE_CFMAKERAW
   cfmakeraw (c_termios);
+#else
+  /* cfmakeraw is not in POSIX.  Do what it does on GNU systems.  */
+  set_raw_flags (c_termios);
+  c_termios->c_cc[VMIN] = 1;
+  c_termios->c_cc[VTIME] = 0;
+#endif
   return SCM_UNSPECIFIED;
 }
 
@@ -89,7 +106,7 @@ gucu_cfsetispeed_x (SCM s_termios, SCM s_speed)
               "cfsetispeed!");
   SCM_ASSERT (scm_is_integer (s_speed), s_speed, SCM_ARG2, "cfsetispeed!");
   c_termios = _scm_to_termios (s_termios);
-  c_speed = scm_to_uint (s_speed);
+  c_speed = scm_to_unsigned_integer (s_speed, 0, (speed_t) -1);
   c_ret = cfsetispeed (c_termios, c_speed);
   if (c_ret == -1)
     scm_syserror ("cfsetispeed!");
@@ -107,7 +124,7 @@ gucu_cfsetospeed_x (SCM s_termios, SCM s_speed)
               "cfsetospeed!");
   SCM_ASSERT (scm_is_integer (s_speed), s_speed, SCM_ARG2, "cfsetospeed!");
   c_termios = _scm_to_termios (s_termios);
-  c_speed = scm_to_uint (s_speed);
+  c_speed = scm_to_unsigned_integer (s_speed, 0, (speed_t) -1);
   c_ret = cfsetospeed (c_termios, c_speed);
   if (c_ret != 0)
     scm_syserror ("cfsetospeed!");
@@ -115,19 +132,32 @@ gucu_cfsetospeed_x (SCM s_termios, SCM s_speed)
 }
 
 #ifdef HAVE_POSIX_OPENPT
-/* Returns the file descriptor of a new master pseudo-terminal. */
+static void
+close_fd (void *data)
+{
+  close (*(int *) data);
+}
+
+/* Returns a port for a new master pseudo-terminal. */
 SCM
 gucu_openpt (SCM s_flags)
 {
   int flags;
   int fd;
+  SCM port;
 
   SCM_ASSERT (scm_is_integer (s_flags), s_flags, SCM_ARG1, "openpt");
   flags = scm_to_int (s_flags);
   fd = posix_openpt (flags);
   if (fd == -1)
     scm_syserror ("openpt");
-  return scm_fdopen (scm_from_int (fd), scm_from_latin1_string ("rw0"));
+
+  /* Close FD if the port cannot be made.  */
+  scm_dynwind_begin (0);
+  scm_dynwind_unwind_handler (close_fd, &fd, 0);
+  port = scm_fdopen (scm_from_int (fd), scm_from_latin1_string ("r+0"));
+  scm_dynwind_end ();
+  return port;
 }
 #endif
 
@@ -181,16 +211,11 @@ gucu_ptsmakeraw (SCM s_fd_or_port)
   ret = tcgetattr (c_fd, &terminal_attributes);
   if (ret == -1)
     scm_syserror ("ptsmakeraw");
-  terminal_attributes.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP
-                                   | INLCR | IGNCR | ICRNL | IXON);
-  terminal_attributes.c_oflag &= ~OPOST;
-  terminal_attributes.c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
-  terminal_attributes.c_cflag &= ~(CSIZE | PARENB);
-  terminal_attributes.c_cflag |= CS8;
+  set_raw_flags (&terminal_attributes);
   ret = tcsetattr (c_fd, TCSANOW, &terminal_attributes);
   if (ret == -1)
     scm_syserror ("ptsmakeraw");
-  return SCM_UNDEFINED;
+  return SCM_UNSPECIFIED;
 }
 
 #ifdef HAVE_PTSNAME
@@ -400,7 +425,7 @@ gucu_termios_iflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-iflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_iflag);
+  return scm_from_uintmax (c_termios->c_iflag);
 }
 
 SCM
@@ -411,7 +436,7 @@ gucu_termios_oflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-oflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_oflag);
+  return scm_from_uintmax (c_termios->c_oflag);
 }
 
 SCM
@@ -422,7 +447,7 @@ gucu_termios_cflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-cflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_cflag);
+  return scm_from_uintmax (c_termios->c_cflag);
 }
 
 SCM
@@ -433,7 +458,7 @@ gucu_termios_lflag (SCM s_termios)
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-lflag");
   c_termios = _scm_to_termios (s_termios);
-  return scm_from_uint (c_termios->c_lflag);
+  return scm_from_uintmax (c_termios->c_lflag);
 }
 
 SCM
@@ -457,12 +482,12 @@ SCM
 gucu_termios_iflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-iflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_iflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -471,12 +496,12 @@ SCM
 gucu_termios_oflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-oflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_oflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -485,12 +510,12 @@ SCM
 gucu_termios_cflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-cflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_cflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -499,12 +524,12 @@ SCM
 gucu_termios_lflag_set_x (SCM s_termios, SCM s_flag)
 {
   struct termios *c_termios;
-  unsigned int c_flag;
+  tcflag_t c_flag;
 
   SCM_ASSERT (_scm_is_termios (s_termios), s_termios, SCM_ARG1,
               "termios-lflag-set!");
   c_termios = _scm_to_termios (s_termios);
-  c_flag = scm_to_uint (s_flag);
+  c_flag = scm_to_unsigned_integer (s_flag, 0, (tcflag_t) -1);
   c_termios->c_lflag = c_flag;
   return SCM_UNSPECIFIED;
 }
@@ -566,38 +591,22 @@ gucu_unlockpt (SCM s_fd_or_port)
 SCM
 gucu_strwidth (SCM str)
 {
-#ifdef GUILE_CHARS_ARE_UCS4
-  SCM s_siz;
   size_t i, len;
-  uint32_t *s;
+  int width = 0;
 
   SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
   len = scm_c_string_length (str);
-  s = (uint32_t *) malloc ((len + 1) * sizeof (uint32_t));
-  for (i = 0; i < len; i++)
-    s[i] = SCM_CHAR (scm_c_string_ref (str, i));
-  s[len] = 0;
-  s_siz = scm_from_int (u32_strwidth (s, "UTF-8"));
-  free (s);
-  return s_siz;
-#else
-#ifdef HAVE_WCWIDTH
-  size_t i, len, s, siz;
-
-  SCM_ASSERT (scm_is_string (str), str, SCM_ARG1, "%strwidth");
-  len = scm_c_string_length (str);
-  siz = 0;
+  /* Add up the widths, as u32_strwidth does, but without stopping at
+     a NUL.  As in u32_strwidth, control characters, which have no
+     width, are skipped.  */
   for (i = 0; i < len; i++)
     {
-      s = wcwidth (btowc (SCM_CHAR (scm_c_string_ref (str, i))));
-      if (s >= 0 && s <= 2)
-        siz += s;
+      int w = uc_width (SCM_CHAR (scm_c_string_ref (str, i)), "UTF-8");
+      if (w > 0)
+        width += w;
     }
-  return scm_from_int (siz);
-#else
-  return scm_c_string_length (str);
-#endif
-#endif
+  scm_remember_upto_here_1 (str);
+  return scm_from_int (width);
 }
 
 SCM
@@ -608,44 +617,36 @@ gucu_string_split_at_line_endings (SCM str)
   SCM_ASSERT (scm_is_string (str), str, SCM_ARG1,
               "string-split-at-line-endings");
 
-  long idx, last_idx;
+  const long len = scm_c_string_length (str);
+  long start = 0;
 
-  idx = scm_c_string_length (str);
-  while (idx >= 0)
+  for (long i = 0; i < len; ++i)
     {
-      last_idx = idx;
+      SCM ch = scm_c_string_ref (str, i);
+      int c = scm_to_int (scm_char_to_integer (ch));
 
-      do
+      bool is_line_ending = (c == 0x0D || c == 0x0A || c == 0x85
+                             || c == 0x2028 || c == 0x2029);
+
+      if (is_line_ending)
         {
-          int c =
-            scm_to_int (scm_char_to_integer
-                        (scm_c_string_ref (str, idx - 1)));
-          if ((c == 0xD) | (c == 0xA) || (c == 0x85) || (c == 0x2028)
-              || (c == 2029))
-            break;
-          idx--;
-        }
-      while (idx > 0);
-      if ((idx >= 2)
-          &&
-          (scm_to_int (scm_char_to_integer (scm_c_string_ref (str, idx - 1)))
-           == 0xA)
-          &&
-          (scm_to_int (scm_char_to_integer (scm_c_string_ref (str, idx - 2)))
-           == 0xD))
-        {
-          res = scm_cons (scm_c_substring_copy (str, idx, last_idx), res);
-          idx -= 2;
-        }
-      else if (idx >= 0)
-        {
-          res = scm_cons (scm_c_substring_copy (str, idx, last_idx), res);
-          idx--;
+          /* Add the segment before this ending */
+          res = scm_cons (scm_c_substring_copy (str, start, i), res);
+
+          /* Handle CRLF as one separator */
+          if (c == 0x0D && i + 1 < len
+              && scm_to_int (scm_char_to_integer (scm_c_string_ref (str, i + 1))) == 0x0A)
+            ++i;
+
+          start = i + 1;
         }
     }
 
+  /* Add the final segment */
+  res = scm_cons (scm_c_substring_copy (str, start, len), res);
+
   scm_remember_upto_here_1 (str);
-  return res;
+  return scm_reverse_x (res, SCM_EOL);
 }
 
 void
@@ -696,12 +697,8 @@ gucu_extra_init_function ()
   scm_c_define_gsubr ("termios-cc-set!", 3, 0, 0, gucu_termios_cc_set_x);
 #endif /* ENABLE_TERMIOS */
 
-#if defined(GUILE_CHARS_ARE_UCS4) || defined(HAVE_WCWIDTH)
   scm_c_define_gsubr ("%strwidth", 1, 0, 0, gucu_strwidth);
-#endif
 
-#ifdef GUILE_CHARS_ARE_UCS4
   scm_c_define_gsubr ("string-split-at-line-endings", 1, 0, 0,
                       gucu_string_split_at_line_endings);
-#endif
 }

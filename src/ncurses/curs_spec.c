@@ -1,7 +1,7 @@
 /*
 curs_spec.c
 
-Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+Copyright 2009, 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 
 This file is part of GNU Guile-Ncurses.
 
@@ -44,14 +44,12 @@ License along with Guile-Ncurses.  If not, see
 #include <ncursesw/term.h>
 #endif
 
-#ifdef GUILE_CHARS_ARE_UCS4
 /* Work around unistring bug */
 #ifndef _UNUSED_PARAMETER_
 #define _UNUSED_PARAMETER_
 #endif
 
 #include <unistr.h>
-#endif
 
 #include "curs_spec.h"
 #include "type.h"
@@ -113,12 +111,12 @@ gucu_color_content (SCM s_color)
     return SCM_BOOL_F;
 }
 
-/* Free the C memory of a window */
+/* Free the C memory of a window.  Return #f, without freeing it, if
+   the window is still in use.  */
 SCM
 gucu_delwin (SCM win)
 {
-  free_window (win);
-  return SCM_BOOL_T;
+  return scm_from_bool (free_window (win));
 }
 
 
@@ -359,48 +357,69 @@ gucu_winchnstr (SCM win, SCM n)
   return s_str;
 }
 
-/* Get a string of characters from a curses window */
+/* Get a string of characters from a curses window.  N is the maximum
+   number of characters to get, or -1 to get the rest of the line.
+   Return #f if ncurses fails.  */
 SCM
 gucu_winnstr (SCM win, SCM n)
 {
+  WINDOW *c_win;
   SCM s_str;
   int c_n;
+  int limit;
   int ret;
 
-  /* -1 indicates that up to an entire line is requested */
+  c_win = _scm_to_window (win);
   c_n = scm_to_int (n);
-  if (c_n == -1)
-    {
-      int y, x;
-      getmaxyx (_scm_to_window (win), y, x);
-      c_n = x;
-    }
+  if (c_n < -1)
+    scm_out_of_range ("instr", n);
+
+  /* ncurses never returns more than the rest of the line, so a larger
+     buffer would be wasted, and its size could overflow.  In the wide
+     version, each character cell can hold up to CCHARW_MAX wide
+     characters.  */
+  limit = getmaxx (c_win);
+#ifdef HAVE_NCURSESW
+  limit *= CCHARW_MAX;
+#endif
+  if (c_n == -1 || c_n > limit)
+    c_n = limit;
+
 #ifdef HAVE_NCURSESW
   {
     wchar_t *c_wstr;
+
+    /* winnwstr stores up to C_N characters and a terminating null.  */
     c_wstr = (wchar_t *) scm_malloc (sizeof (wchar_t) * (c_n + 1));
-    ret = winnwstr (_scm_to_window (win), c_wstr, c_n);
-    if (ret != ERR)
+    scm_dynwind_begin (0);
+    scm_dynwind_free (c_wstr);
+    ret = winnwstr (c_win, c_wstr, c_n);
+    if (ret == ERR)
+      s_str = SCM_BOOL_F;
+    else
       {
-        c_wstr[c_n] = 0;
+        c_wstr[ret] = L'\0';
         s_str = _scm_sstring_from_wstring (c_wstr);
       }
-    else
-      abort ();
+    scm_dynwind_end ();
   }
 #else
   {
     char *c_str;
+
+    /* winnstr stores up to C_N characters and a terminating null.  */
     c_str = (char *) scm_malloc (sizeof (char) * (c_n + 1));
-    ret = winnstr (_scm_to_window (win), c_str, c_n + 1);
-    if (ret != ERR)
-      {
-        c_str[c_n] = 0;
-        s_str = scm_from_locale_string (c_str);
-        free (c_str);
-      }
+    scm_dynwind_begin (0);
+    scm_dynwind_free (c_str);
+    ret = winnstr (c_win, c_str, c_n);
+    if (ret == ERR)
+      s_str = SCM_BOOL_F;
     else
-      abort ();
+      {
+        c_str[ret] = '\0';
+        s_str = scm_from_locale_string (c_str);
+      }
+    scm_dynwind_end ();
   }
 #endif
 

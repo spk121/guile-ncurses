@@ -1,6 +1,6 @@
 # Makefile.am for guile-ncurses/test.
 #
-# Copyright 2009, 2010, 2011, 2014, 2016, 2019 Free Software Foundation, Inc.
+# Copyright 2009, 2010, 2011, 2014, 2016, 2019, 2026 Free Software Foundation, Inc.
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU Lesser General Public License as
@@ -33,7 +33,8 @@ AM_SCM_LOG_FLAGS = -L $(abs_top_srcdir)/src -L $(abs_top_srcdir) -s
 NOTERMTESTS = \
  curs_test_setup.scm \
  curs_char_conversion.scm \
- curs_char_wchar_conversion.scm
+ curs_char_wchar_conversion.scm \
+ extra_wcwidth.scm
 
 NARROWTESTS = \
  curs_initscr_endwin.scm \
@@ -116,6 +117,7 @@ NARROWTESTS = \
  curs_getch_haskey.scm \
  curs_getch_key_defined.scm \
  curs_getch_ungetch.scm \
+ curs_getch_ungetch_key.scm \
  curs_getstr_getnstr.scm \
  curs_getstr_getnstr_yx.scm \
  curs_getyx_getbegyx.scm \
@@ -143,6 +145,7 @@ NARROWTESTS = \
  curs_insstr_insstr.scm \
  curs_insstr_insstr_yx.scm \
  curs_insstr_insstr_n.scm \
+ curs_instr_bounds.scm \
  curs_instr_instr.scm \
  curs_instr_instr_n.scm \
  curs_instr_instr_yxn.scm \
@@ -158,11 +161,15 @@ NARROWTESTS = \
  curs_overlay_copywin.scm \
  curs_overlay_overlay.scm \
  curs_overlay_overwrite.scm \
+ curs_window_delwin_in_use.scm \
+ curs_window_gc_curscr.scm \
+ curs_thread_deferred_free.scm \
  curs_pad_newpad_prefresh.scm \
  curs_pad_pechochar.scm \
  curs_pad_subpad_pnoutrefresh.scm \
  curs_print_mcprint.scm \
  curs_refresh_redrawwin.scm \
+ curs_screen_delscreen_windows.scm \
  curs_scr_dump.scm \
  curs_scroll_scrl_positive.scm \
  curs_scroll_scrl.scm \
@@ -191,6 +198,7 @@ NARROWTESTS = \
  curs_util_keyname_2.scm \
  curs_util_keyname_3.scm \
  curs_util_putwin_getwin.scm \
+ curs_util_putwin_port_error.scm \
  curs_util_putwin.scm \
  curs_util_unctrl_1.scm \
  curs_util_unctrl_2.scm \
@@ -239,6 +247,7 @@ NARROWTESTS = \
  curs_resizeterm_default.scm \
  curs_resizeterm_bad.scm \
  curs_resizeterm_values.scm \
+ panel_delscreen_hidden.scm \
  panel_p_del_panel.scm \
  panel_p_make_panel.scm \
  panel_p_panel.scm \
@@ -253,6 +262,7 @@ NARROWTESTS = \
  form_data_behind.scm \
  form_field_attributes_set.scm \
  form_field_attributes_set_back.scm \
+ form_field_attributes_set_field_fore.scm \
  form_field_attributes_set_pad.scm \
  form_field_field_count_one.scm \
  form_field_move_field.scm \
@@ -260,6 +270,16 @@ NARROWTESTS = \
  form_page_field_index.scm \
  form_page_set_new_page.scm \
  form_field_just.scm \
+ form_field_type_enum.scm \
+ form_field_type_integer.scm \
+ form_free_wrong_type.scm \
+ form_free_then_use.scm \
+ form_delscreen_posted.scm \
+ form_delscreen_field.scm \
+ form_delscreen_reused_window.scm \
+ form_delwin_in_use.scm \
+ form_gc_posted_with_win.scm \
+ form_gc_without_curses.scm \
  form_field_opts_default.scm \
  form_field_opts_set.scm \
  form_field_opts_on.scm \
@@ -276,6 +296,10 @@ NARROWTESTS = \
  menu_gc_menu_still_posted.scm \
  menu_gc_menu_with_win.scm \
  menu_gc_menu_with_win_2.scm \
+ menu_delscreen_posted.scm \
+ menu_delwin_in_use.scm \
+ menu_gc_posted_with_win.scm \
+ menu_gc_without_curses.scm \
  menu_new_zero_items.scm \
  menu_new_one_item.scm \
  menu_new_item_in_two_menus.scm \
@@ -308,6 +332,7 @@ WIDETESTS = \
  curs_border_vline_unicode.scm \
  curs_getch_getch_unicode.scm \
  curs_getstr_getnstr_unicode.scm \
+ curs_instr_combining_unicode.scm \
  form_new_unicode.scm
 
 TERMIOSTESTS = \
@@ -319,9 +344,7 @@ TESTS = $(NOTERMTESTS)
 if HAVE_XTERM_TERMINFO
 TESTS += $(NARROWTESTS)
 if WIDE
-if UCS4
 TESTS += $(WIDETESTS)
-endif
 endif
 endif
 
