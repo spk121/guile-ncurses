@@ -53,6 +53,11 @@ Release 3.2
     not unposted when it is freed, since that would write to the freed
     windows; it is leaked instead.  A form or menu drawn in the
     screen's stdscr must be unposted before calling delscreen.
+  - A field made while a screen was current is not freed after that
+    screen is deleted, since delscreen has already freed the field's
+    working window; it is leaked instead.  Before, freeing it, such as
+    when the garbage collector freed the <field> given by
+    current-field, could crash.
   - A subwindow, or a window made by dupwin, belongs to the screen of
     the window it was made from, not to the current screen.
   - delwin now throws an error for a window that still has
@@ -75,6 +80,9 @@ Release 3.2
     less than -1 is an error; and it returns #f instead of aborting
     when the characters cannot be read.
   - keypad! now checks the types of its arguments.
+  - ungetch with a key code, such as KEY_DOWN, now gives getch that
+    key code.  Before, the wide-character build pushed it back as a
+    character, or failed.
   - Loading the library no longer gives a deprecation warning about
     make-record-type.
 
@@ -86,6 +94,8 @@ Release 3.2
   - set-field-type! with TYPE_ENUM no longer drops the last keyword,
     and raises an error for an empty keyword list or one that is not
     all strings.
+  - set-field-type! now takes TYPE_INTEGER.  Before, it raised an
+    out-of-range error.
   - (ncurses form) and (ncurses menu) can now be used without loading
     (ncurses curses) first, without leaking garbage-collected objects.
 

@@ -116,6 +116,7 @@ NARROWTESTS = \
  curs_getch_haskey.scm \
  curs_getch_key_defined.scm \
  curs_getch_ungetch.scm \
+ curs_getch_ungetch_key.scm \
  curs_getstr_getnstr.scm \
  curs_getstr_getnstr_yx.scm \
  curs_getyx_getbegyx.scm \
@@ -269,9 +270,11 @@ NARROWTESTS = \
  form_page_set_new_page.scm \
  form_field_just.scm \
  form_field_type_enum.scm \
+ form_field_type_integer.scm \
  form_free_wrong_type.scm \
  form_free_then_use.scm \
  form_delscreen_posted.scm \
+ form_delscreen_field.scm \
  form_delscreen_reused_window.scm \
  form_delwin_in_use.scm \
  form_gc_posted_with_win.scm \

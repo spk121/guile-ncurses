@@ -301,6 +301,23 @@ gucu_set_field_type_x (SCM field, SCM type, SCM a, SCM b, SCM c)
       scm_dynwind_end ();
     }
   else if (scm_is_true (scm_eq_p (type,
+                                  scm_from_locale_symbol ("TYPE_INTEGER"))))
+    {
+      int c_padding;
+      long c_min;
+      long c_max;
+
+      SCM_ASSERT (scm_is_integer (a), a, SCM_ARG3, "set-field-type!");
+      SCM_ASSERT (scm_is_integer (b), b, SCM_ARG4, "set-field-type!");
+      SCM_ASSERT (scm_is_integer (c), c, SCM_ARG5, "set-field-type!");
+
+      c_padding = scm_to_int (a);
+      c_min = scm_to_long (b);
+      c_max = scm_to_long (c);
+
+      ret = set_field_type (c_field, TYPE_INTEGER, c_padding, c_min, c_max);
+    }
+  else if (scm_is_true (scm_eq_p (type,
                                   scm_from_locale_symbol ("TYPE_NUMERIC"))))
     {
       int c_precision;

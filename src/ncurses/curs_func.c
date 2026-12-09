@@ -1883,7 +1883,14 @@ gucu_ungetch (SCM ch)
       }
     else if (scm_is_integer (ch))
       {
-        ret = unget_wch (scm_to_uint (ch));
+        unsigned int c_ch = scm_to_uint (ch);
+
+        /* A key code, such as KEY_DOWN, goes back as a key code.
+           Anything below KEY_MIN is a character.  */
+        if (c_ch >= KEY_MIN)
+          ret = ungetch (c_ch);
+        else
+          ret = unget_wch (c_ch);
       }
     else
       {
