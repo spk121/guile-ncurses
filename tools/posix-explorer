@@ -162,7 +162,7 @@ GUILE_AUTO_COMPILE=0 exec guile -e main -s $0 "$@"
         (euid (false-if-exception (geteuid)))
         (gid (false-if-exception (getgid)))
         (egid (false-if-exception (getegid)))
-        (login (false-if-exception (getlogin))))
+        (login (or (false-if-exception (getlogin)) "unknown")))
     (let ((uid-pw (false-if-exception (getpw uid)))
           (euid-pw (false-if-exception (getpw euid)))
           (gid-gr (false-if-exception (getgr gid)))
