@@ -116,6 +116,7 @@ NARROWTESTS = \
  curs_getch_haskey.scm \
  curs_getch_key_defined.scm \
  curs_getch_ungetch.scm \
+ curs_getch_ungetch_key.scm \
  curs_getstr_getnstr.scm \
  curs_getstr_getnstr_yx.scm \
  curs_getyx_getbegyx.scm \

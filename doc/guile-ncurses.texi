@@ -4583,7 +4583,8 @@ before another character is read.
 @findex wgetch
 
 The ungetch routine places @var{ch} back onto the input queue to be
-returned by the next call to @code{getch}.  There is just one input
+returned by the next call to @code{getch}.  @var{ch} is a character,
+or a key code such as @code{KEY_DOWN}.  There is just one input
 queue for all windows.
 
 It returns @code{#f} if there is no more space in the buffer, or

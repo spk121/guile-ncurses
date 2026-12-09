@@ -75,6 +75,9 @@ Release 3.2
     less than -1 is an error; and it returns #f instead of aborting
     when the characters cannot be read.
   - keypad! now checks the types of its arguments.
+  - ungetch with a key code, such as KEY_DOWN, now gives getch that
+    key code.  Before, the wide-character build pushed it back as a
+    character, or failed.
   - Loading the library no longer gives a deprecation warning about
     make-record-type.
 
