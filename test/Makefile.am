@@ -270,6 +270,7 @@ NARROWTESTS = \
  form_page_set_new_page.scm \
  form_field_just.scm \
  form_field_type_enum.scm \
+ form_field_type_integer.scm \
  form_free_wrong_type.scm \
  form_free_then_use.scm \
  form_delscreen_posted.scm \

@@ -89,6 +89,8 @@ Release 3.2
   - set-field-type! with TYPE_ENUM no longer drops the last keyword,
     and raises an error for an empty keyword list or one that is not
     all strings.
+  - set-field-type! now takes TYPE_INTEGER.  Before, it raised an
+    out-of-range error.
   - (ncurses form) and (ncurses menu) can now be used without loading
     (ncurses curses) first, without leaking garbage-collected objects.
 
