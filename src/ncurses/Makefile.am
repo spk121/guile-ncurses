@@ -56,7 +56,7 @@ $(LIBGUILE_NCURSES_INTERFACE) $(GUILE_LDFLAGS)
 # On Windows, make sure the DLL is installed into the
 # $guileextensiondir and not into $guileextensiondir/../bin
 if BUILDING_DLL
-libguile_ncurses_la_LDFLAGS += -bindir $(DESTDIR)$(guileextensiondir)
+libguile_ncurses_la_LDFLAGS += -bindir $(guileextensiondir)
 endif
 
 # When building a DLL, don't put a version number in the filename
