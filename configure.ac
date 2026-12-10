@@ -45,6 +45,26 @@ AM_PROG_AR
 # from guile.m4
 # sets: GUILE_CFLAGS and GUILE_LDFLAGS
 GUILE_PKG([3.0 2.2])
+
+# We don't use GUILE_PROGS here because we want to be able to succeed
+# even when Guile is not installed into the path.
+
+AC_MSG_CHECKING(for guile executable using pkg-config)
+GUILE=`$PKG_CONFIG --print-errors --variable=guile guile-$GUILE_EFFECTIVE_VERSION`
+AC_MSG_RESULT($GUILE)
+if test "$GUILE" = ""; then
+  AC_MSG_FAILURE(guile not found)
+fi
+AC_SUBST(GUILE)
+
+AC_MSG_CHECKING(for guild using pkg-config)
+GUILD=`$PKG_CONFIG --print-errors --variable=guild guile-$GUILE_EFFECTIVE_VERSION`
+AC_MSG_RESULT($GUILD)
+if test "$GUILD" = ""; then
+  AC_MSG_FAILURE(guild not found)
+fi
+AC_SUBST(GUILD)
+
 GUILE_PROGS
 GUILE_FLAGS
 GUILE_SITE_DIR
@@ -244,8 +264,31 @@ AC_CHECK_HEADER([termios.h],
 LT_INIT([dlopen disable-fast-install disable-static win32-dll])
 
 ##################
+# Terminfo
+
+# The MinGW build can't find terminfo because it is in
+# /ucrt64/share/terminfo.  If ncursesw-config is around
+# I can get a terminfo path from them.
+
+AC_CHECK_PROGS(NCURSES_CONFIG, [ncursesw6-config ncurses6-config])
+AC_SUBST(NCURSES_CONFIG)
+AM_CONDITIONAL([USING_NCURSES_CONFIG], [test "x$NCURSES_CONFIG" != "x"])
+AC_MSG_CHECKING([checking ncurses config for terminfo])
+if test -n "$NCURSES_CONFIG"; then
+  am_terminfodir=`$NCURSES_CONFIG --terminfo 2> /dev/null`
+fi
+AC_MSG_RESULT([$am_terminfodir]);
+AC_SUBST(am_terminfodir)
+
+##################
 # Initial guess of platform specific options
 
+case $host_os in
+mingw*)
+	[using_win32console=yes] ;;
+*)
+	[using_win32console=no] ;;
+esac
 case $host_os in
 mingw* | cygwin* | os2* | pw32* | cegcc*)
 	[building_dll=yes] ;;
@@ -265,6 +308,7 @@ mingw* | cygwin* )
 	[dll_version_info=yes] ;;
 esac
 
+AM_CONDITIONAL([USING_WIN32CONSOLE], [test "$using_win32console" = yes])
 AM_CONDITIONAL([BUILDING_DLL], [test "$building_dll" = yes])
 AM_CONDITIONAL([BUILDING_SHELL], [test "$building_shell" = yes])
 AM_CONDITIONAL([DLL_VERSION_INFO], [test "$dll_version_info" = yes])

@@ -19,7 +19,7 @@
 (use-modules (test automake-test-lib)
              (ncurses curses))
 
-;; The default xterm has 8 colors.
+;; xterm: the default has 8 colors.
 
 (setlocale LC_ALL "")
 (automake-test

@@ -1,0 +1,170 @@
+A README file for using GNU Guile-Ncurses on MinGW
+
+  Copyright (C) 2014, 2016, 2019, 2022 Free Software Foundation, Inc.
+
+  Copying and distribution of this file, with or without modification,
+  are permitted in any medium without royalty provided the copyright
+  notice and this notice are preserved.
+
+INTRODUCTION
+
+  If you actually want to use guile-ncurses on Windows 11, you should
+  read this document in its entirety.  You'll never figure it out
+  otherwise.
+
+  First off, the main GNU Guile doesn't work on Windows 10/11 64-bit
+  on x86_64.  So for now, guile-ncurses targets my Github fork of
+  mainline GNU Guile with patches to improve 64-bit Windows support.
+
+  The Windows ecosystem is vast and insane.  guile-ncurses on Microsoft
+  only is only tested on one configuration
+  - Windows 11 64-bit on x86_64
+  - Targeting the UCRT C library, not the obsolete MSVCRT library
+  - Running in ms-terminal or mintty (the Msys2 terminal)
+  - Built under msys2's ucrt64 build environment
+  - Using the ncurses dlls supplied by msys2
+  - My personal fork of Guile not GNU Guile
+
+INSTALLING AND RUNNING GUILE WITH GUILE-NCURSES
+
+  There are two cases
+  1. Running Guile with guile-ncurses in an MSys2 shell
+  2. Running Guile with guile-ncurses as a standalone app
+
+  The first case should probably work right out of the box.
+
+INSTALLING GUILE WITH GUILE-NCURSES AS A STANDALONE APP
+    
+  Let's say that the root directory of the standalone Guile app is
+  `app`.  The Guile executable is `app\guile.exe` and required
+  libraries are stored in `app`, such as `libguile-3.0-1.dll`
+
+Running make install
+     
+  If guile-ncurses was configured using the Running `make install` on
+  guile-ncurses will copy *.scm, *.go, libguile-ncurses.dll, and other
+  library metadata into the `app` directory.
+  
+  - scheme files into app\share\guile\site\3.0
+  - go files into app\lib\guile\3.0\site-ccache
+  - dll files into app\lib\guile\3.0\extensions
+
+Copying the DLL dependencies
+
+  After `make install` you'll have to install the *.dll files that
+  `libguile-ncurses.dll` depends on into
+  `app\lib\guile\3.0\extensions` If you built using MSys2, you can get
+  these from MSys2 in the `/ucrt64/bin` directory.  You'll have to do
+  this by hand.
+
+  - libncursesw6.dll
+  - libformw6.dll
+  - libmenuw6.dll
+  - libpanelw6.dll
+  - libsystre-0.dll
+  - libtre-5.dll
+
+  Running `app\guile.exe` calling `(use-modules (ncurses curses))`
+  will fail with an error if you have not supplied the necessary DLLs.
+  The error is approximately
+
+  ERROR: In procedure dlopen:
+  In procedure dlopen: file "app/lib/guile/3.0/extensions/libguile-ncurses.dll",
+  message "error 126: The specified module could not be found.\r\n"
+
+Supplying terminfo information
+
+  Since the terminfo database is outside of the standalone app's
+  directory structure, you'll need to copy the relevant terminfo files
+  into the app folder and to a location that ncurses can find them.
+  The important ones are
+
+  - ms-terminal: the terminfo for the Microsoft Terminal
+  - mintty: MSys2 and Cygwin's terminal
+  - xterm: as a fallback
+  - dumb: as a worst case fallback
+
+  These could be installed into
+  - app\terminfo\m\ms-terminal
+  - app\terminfo\m\mintty
+  - app\terminfo\x\xterm
+  - app\terminfo\d\dumb
+
+  Then, before calling guile-ncurses's `initscr`, these two
+  environment variables will need to be set.  They can be set at the
+  top of the scheme program by using `(setenv ...)`
+
+  - TERMINFO - to an absolute path for `app\terminfo`
+  - TERM - to one of xterm, mintty, dumb, or ms-terminal
+
+
+  A typical Windows program does this
+  - All its files are in a single directory tree
+  - The executable is in the root of that tree
+  - Any DLLs not in C:\Windows\System32 are also in the root
+
+  My fork of Guile can install itself as a standalone app when
+  configured with the '--relative-paths' options when calling
+  `configure`
+
+
+This was tested using msys2 installed with msys2-x86_64-20220904.exe
+
+1. 32-bit Guile on Msys64
+
+It is possible to build a working Guile. 
+
+I installed the following packages with pacman -S
+git                             2.37.3-1
+flex                            2.6.4-2
+gperf                           3.1-4
+autotools                       2022.01.16-2
+mingw-w64-i686-gcc              12.2.0-1
+mingw-w64-i686-libunistring     1.0-1
+mingw-w64-i686-libffi           3.4.3-1
+mingw-w64-i686-gc               8.2.2-1
+mingw-w64-i686-gmp              6.2.1-3
+mingw-w64-i686-ncurses          6.3-5
+
+I pulled the main branch of Guile at bc3b1a4e2d19cf9fd748297bcecf4f868499fa62,
+which is between 3.0.8 and 3.0.9.  I used autogen.sh script to create
+a configure.
+
+./configure 'CFLAGS=-g -O1 -Wall' --enable-jit=no --without-threads --enable-lto=no -C  
+
+make
+make install
+This eventually renders a mostly funtional Guile.
+
+From there, I built a 32-bit version of guile-ncurses.
+
+If, during 'make check' many tests fail and there is the message
+"Error opening terminal: xterm" in most of the log files in the test directory,
+
+
+I installed the following packages with pacman -S
+git
+flex                            2.6.4-2
+mingw-w64-x86_64-autotools	2022.01.16-1
+mingw-w64-x86_64-gcc	        12.2.0-1
+mingw-w64-x86_64-libunistring	1.0-1
+mingw-w64-x86_64-libffi	        3.4.2-2
+mingw-w64-x86_64-gc             8.2.2-1
+mingw-w64-x86_64-gperf          3.1-1
+
+
+I pulled the special wip-mingw branch of Guile to commit
+64d0165808cd6302836c029af8f4da83240ac97f from Mar 15, 2022
+
+I built a version of Guile using
+./autogen.sh
+./configure --target=x86_64-w64-mingw32 --enable-mini-gmp --enable-jit=no \
+  --without-threads
+
+But that version of Guile didn't work
+
+" Mingw-w64 runtime failure: 32 bit pseudo relocation at
+00007FF6054A1584 out of range, targeting 00007FFEDDEE7910, yielding
+the value 00000008D8A46388. "
+
+So, I've given up for now.

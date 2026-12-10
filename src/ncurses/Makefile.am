@@ -55,6 +55,14 @@ libguile_ncurses_la_LDFLAGS = -no-undefined -version-info	\
 $(LIBGUILE_NCURSES_INTERFACE)
 libguile_ncurses_la_LIBADD = $(CURSES_LIBS) $(GUILE_LTLIBS)
 
+# On Windows, make sure the DLL is installed into the
+# $guileextensiondir and not into $guileextensiondir/../bin
+if BUILDING_DLL
+libguile_ncurses_la_LDFLAGS += -bindir $(guileextensiondir)
+endif
+
+# When building a DLL, don't put a version number in the filename
+# of the DLL.
 if !DLL_VERSION_INFO
 libguile_ncurses_la_LDFLAGS += -avoid-version
 endif
@@ -94,3 +102,11 @@ ETAGS_ARGS = curses.scm menu.scm panel.scm form.scm eti.scm slk.scm	\
 	extra.scm
 
 CLEANFILES = $(pkgguileobject_DATA)
+
+###
+
+# noinst_PROGRAMS = linktest
+# linktest_SOURCES = linktest.c
+# linktest_CFLAGS = $(GUILE_CFLAGS)
+# linktest_LDADD = $(GUILE_LDFLAGS) -lguile-ncurses
+

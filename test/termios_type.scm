@@ -24,7 +24,7 @@
  (if (not %has-termios)
      (begin
        (format #t "%has-termios = ~s~%" %has-termios)
-       (throw 'skipped))
+       'skipped)
      ;; else
      (begin
        (let* ((T (new-termios))
